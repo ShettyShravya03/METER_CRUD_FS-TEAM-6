@@ -1,15 +1,15 @@
+
 using Microsoft.EntityFrameworkCore;
 using MDMS.Infrastructure.Data;
 using MDMS.Application.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Register API controllers
 builder.Services.AddControllers();
 
-// Configure OpenAPI
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
-// PostgreSQL database connection
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
@@ -17,22 +17,26 @@ var connectionString = builder.Configuration
 
 builder.Services.AddDbContext<MdmsDbContext>(options =>
     options.UseNpgsql(connectionString));
-builder.Services.AddScoped<CurrentUserService>();
 
-// Register Application services and repositories here later
+builder.Services.AddScoped<CurrentUserService>();
 
 var app = builder.Build();
 
-// Configure development environment
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
+
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<MdmsDbContext>();
+
+    DbSeeder.Seed(db);
 }
 
-// HTTPS
 app.UseHttpsRedirection();
 
-// Map API controllers
 app.MapControllers();
 
 app.Run();
