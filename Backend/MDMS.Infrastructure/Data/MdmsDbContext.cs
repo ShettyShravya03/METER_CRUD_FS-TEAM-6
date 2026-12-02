@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using MDMS.Domain.Entities;
 
@@ -5,8 +6,7 @@ namespace MDMS.Infrastructure.Data;
 
 public class MdmsDbContext : DbContext
 {
-    public MdmsDbContext(
-        DbContextOptions<MdmsDbContext> options)
+    public MdmsDbContext(DbContextOptions<MdmsDbContext> options)
         : base(options)
     {
     }
@@ -21,18 +21,18 @@ public class MdmsDbContext : DbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Setting> Settings => Set<Setting>();
-
     public DbSet<PasswordResetToken> PasswordResetTokens
-    => Set<PasswordResetToken>();
+        => Set<PasswordResetToken>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        base.OnModelCreating(model);
+
         model.Entity<User>()
             .HasOne<Zone>()
             .WithMany()
             .HasForeignKey(x => x.ZoneId)
             .OnDelete(DeleteBehavior.Restrict);
-
 
         model.Entity<Meter>()
             .HasOne<Zone>()
@@ -61,6 +61,30 @@ public class MdmsDbContext : DbContext
             .WithMany()
             .HasForeignKey(x => x.MeterId);
 
+        model.Entity<Alert>()
+            .HasOne<Zone>()
+            .WithMany()
+            .HasForeignKey(x => x.ZoneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Alert>()
+            .HasOne<Meter>()
+            .WithMany()
+            .HasForeignKey(x => x.MeterId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Notification>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Setting>()
+            .HasOne<Zone>()
+            .WithMany()
+            .HasForeignKey(x => x.ZoneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         model.Entity<Meter>()
             .HasIndex(x => x.MeterNumber)
             .IsUnique();
@@ -72,11 +96,11 @@ public class MdmsDbContext : DbContext
         model.Entity<BillDay>()
             .Property(x => x.Cost)
             .HasPrecision(18, 2);
-        
+
         model.Entity<PasswordResetToken>()
-        .Property(t => t.TokenHash)
-        .HasMaxLength(64)
-        .IsRequired();
+            .Property(t => t.TokenHash)
+            .HasMaxLength(64)
+            .IsRequired();
 
         model.Entity<PasswordResetToken>()
             .HasIndex(t => t.TokenHash)
@@ -86,5 +110,5 @@ public class MdmsDbContext : DbContext
             .HasOne<User>()
             .WithMany()
             .HasForeignKey(t => t.UserId);
-            }
+    }
 }
