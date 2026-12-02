@@ -1,0 +1,48 @@
+@model MDMS.Web.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var activeZones = Model.Zones.Count(z => z.Status == "Active");
+    var meters = Model.Zones.Sum(z => z.MeterCount);
+    var customers = Model.Zones.Sum(z => z.CustomerCount);
+}
+<div class="page-heading">
+    <div><div class="eyebrow">WEDNESDAY, 02 DECEMBER 2026 <span class="live-pill"><i></i> PHASE 1 PREVIEW</span></div><h1>Good morning, Alex <span class="wave">✦</span></h1><p>Network summary and sample operational signals for your metering system.</p></div>
+    <button class="btn-outline" type="button">⇩ <span>Export report</span></button>
+</div>
+@if (Model.ApiUnavailable)
+{
+    <div class="alert-panel"><span class="alert-symbol">!</span><div><b>Live data is temporarily unavailable</b><p>The dashboard could not reach the MDMS API. Confirm the API is running and the database connection is configured.</p></div><a href="/">Retry</a></div>
+}
+<section class="metric-grid" aria-label="Network summary">
+    <article class="metric-card"><div class="metric-top"><span class="metric-label">TOTAL METERS</span><span class="metric-icon icon-blue">◉</span></div><div class="metric-value">@meters.ToString("N0")</div><div class="metric-note"><span class="trend-up">↗ 8.2%</span> <span>vs. last month</span></div><div class="sparkline spark-blue"><svg viewBox="0 0 150 36" aria-hidden="true"><path d="M0 29 C16 27 18 19 32 22 S53 31 68 17 S86 20 98 11 S123 18 150 2" /></svg></div></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-label">ACTIVE CUSTOMERS</span><span class="metric-icon icon-violet">♙</span></div><div class="metric-value">@customers.ToString("N0")</div><div class="metric-note"><span class="trend-up">↗ 4.6%</span> <span>vs. last month</span></div><div class="sparkline spark-violet"><svg viewBox="0 0 150 36" aria-hidden="true"><path d="M0 31 C15 31 20 25 34 28 S50 26 62 21 S80 25 94 14 S115 15 124 8 S140 8 150 2" /></svg></div></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-label">BILLING THIS MONTH</span><span class="metric-icon icon-green">₹</span></div><div class="metric-value">₹ 24.8<span class="metric-unit">L</span></div><div class="metric-note"><span class="trend-up">↗ 12.3%</span> <span>vs. last month</span></div><div class="sparkline spark-green"><svg viewBox="0 0 150 36" aria-hidden="true"><path d="M0 27 C14 24 22 28 34 20 S50 23 64 17 S83 17 94 9 S114 16 126 7 S142 8 150 3" /></svg></div></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-label">SAMPLE OPEN ALERTS</span><span class="metric-icon icon-orange">♧</span></div><div class="metric-value">20</div><div class="metric-note"><span class="trend-warn">4 critical</span> <span>seeded preview records</span></div><div class="sparkline spark-orange"><svg viewBox="0 0 150 36" aria-hidden="true"><path d="M0 9 C16 12 18 7 31 14 S52 12 64 19 S80 14 94 23 S111 18 125 26 S143 23 150 31" /></svg></div></article>
+</section>
+<div class="content-grid">
+    <section class="panel chart-panel" id="analytics">
+        <div class="panel-heading"><div><h2>Energy consumption</h2><p>Preview chart · hourly readings will populate from the API</p></div><div class="segmented"><button class="selected">Day</button><button>Week</button><button>Month</button><button>Year</button></div></div>
+        <div class="chart-legend"><span><i class="legend-dot dot-blue"></i> This period</span><span><i class="legend-dot dot-gray"></i> Previous period</span><span class="chart-unit">kWh</span></div>
+        <div class="chart-wrap"><div class="y-labels"><span>8k</span><span>6k</span><span>4k</span><span>2k</span><span>0</span></div><svg class="chart" viewBox="0 0 720 210" preserveAspectRatio="none" role="img" aria-label="Energy consumption chart"><defs><linearGradient id="fillBlue" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3c70ea" stop-opacity=".16"/><stop offset="1" stop-color="#3c70ea" stop-opacity="0"/></linearGradient></defs><path class="gridline" d="M0 15H720 M0 58H720 M0 101H720 M0 144H720 M0 187H720"/><path class="previous-line" d="M0 133 C36 118 44 138 76 119 S120 122 154 104 S198 118 230 107 S270 92 308 102 S356 108 384 82 S431 94 461 78 S506 91 539 67 S581 79 613 58 S665 68 720 43"/><path d="M0 122 C36 132 48 112 77 125 S121 98 154 109 S200 80 232 94 S270 72 308 81 S354 63 385 74 S428 45 462 61 S503 34 539 49 S577 27 613 39 S666 18 720 24 L720 198 L0 198Z" fill="url(#fillBlue)"/><path class="current-line" d="M0 122 C36 132 48 112 77 125 S121 98 154 109 S200 80 232 94 S270 72 308 81 S354 63 385 74 S428 45 462 61 S503 34 539 49 S577 27 613 39 S666 18 720 24"/></svg></div>
+        <div class="x-labels"><span>12 AM</span><span>4 AM</span><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>8 PM</span><span>11 PM</span></div>
+        <div class="chart-footer"><span>Peak usage <b>7,842 kWh</b> at 6:00 PM</span><span>Updated just now <i class="sync-dot"></i></span></div>
+    </section>
+    <section class="panel zone-panel" id="zones">
+        <div class="panel-heading"><div><h2>Zone performance</h2><p>Live status across your network</p></div><a class="text-link" href="#zones">View all <span>→</span></a></div>
+        <div class="zone-list">
+        @if (Model.Zones.Count == 0 && !Model.ApiUnavailable)
+        {
+            <div class="empty-state"><span>⌖</span><b>No zones configured yet</b><small>Apply the database migration and development seed to populate the dashboard.</small></div>
+        }
+        @foreach (var zone in Model.Zones.Take(4))
+        {
+            <article class="zone-row"><span class="zone-avatar">⌖</span><div class="zone-info"><b>@zone.Name</b><small>@zone.Location · @zone.Pincode</small></div><div class="zone-stats"><b>@zone.MeterCount.ToString("N0")</b><small>meters</small></div><span class="status-tag @(zone.Status == "Active" ? "status-active" : "status-inactive")"><i></i>@zone.Status</span></article>
+        }
+        </div>
+        <div class="zone-summary"><span><i class="status-dot"></i> @activeZones active zones</span><b>@Model.Zones.Count.ToString("00") <small>total zones</small></b></div>
+    </section>
+</div>
+<div class="lower-grid">
+    <section class="panel activity-panel" id="activity"><div class="panel-heading"><div><h2>Sample activity</h2><p>Illustrative records · use the audit log for seeded entries</p></div><a class="text-link" asp-controller="Home" asp-action="Module" asp-route-module="activity">View audit log <span>→</span></a></div><div class="activity-list"><div class="activity-item"><span class="activity-icon activity-blue">＋</span><div><b>New meter registered</b><p>MD-2026-0842 · Whitefield Zone</p></div><time>Sample</time></div><div class="activity-item"><span class="activity-icon activity-green">✓</span><div><b>Bill payment received</b><p>₹ 4,250.00 · Customer #CUS-1048</p></div><time>Sample</time></div><div class="activity-item"><span class="activity-icon activity-orange">!</span><div><b>High usage alert triggered</b><p>Koramangala Zone · Meter #MD-0391</p></div><time>Sample</time></div><div class="activity-item"><span class="activity-icon activity-violet">♙</span><div><b>Zone admin assigned</b><p>Priya Sharma → Indiranagar Zone</p></div><time>Sample</time></div></div></section>
+    <section class="panel billing-panel" id="billing"><div class="panel-heading"><div><h2>Sample billing overview</h2><p>Preview collection · November 2026</p></div><a class="text-link" asp-controller="Home" asp-action="Module" asp-route-module="bills">View bills <span>→</span></a></div><div class="billing-total">₹ 24,80,500 <span>of ₹ 31,20,000</span></div><div class="progress-track"><span style="width:79.5%"></span></div><div class="collection-row"><span>Collection rate</span><b>79.5%</b></div><div class="billing-split"><div><span class="split-dot paid-dot"></span><span>Paid</span><b>₹ 18.6L</b></div><div><span class="split-dot pending-dot"></span><span>Pending</span><b>₹ 4.1L</b></div><div><span class="split-dot overdue-dot"></span><span>Overdue</span><b>₹ 2.1L</b></div></div></section>
+</div>

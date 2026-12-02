@@ -1,0 +1,33 @@
+@model MDMS.Web.Models.ReadOnlyModuleViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="page-heading">
+    <div><div class="eyebrow">OPERATIONS <span class="live-pill"><i></i> READ ONLY</span></div><h1>@Model.Title</h1><p>@Model.Description</p></div>
+    <a class="btn-outline back-button" asp-controller="Home" asp-action="Index">← <span>Dashboard</span></a>
+</div>
+@if (Model.ApiUnavailable)
+{
+    <div class="alert-panel"><span class="alert-symbol">!</span><div><b>Live data is temporarily unavailable</b><p>Check the API, PostgreSQL connection and local migrations, then reload this page.</p></div><a href="">Retry</a></div>
+}
+<section class="panel module-panel">
+    <div class="module-toolbar"><div><h2>@Model.Rows.Count.ToString("N0") records</h2><p>Records are loaded from the backend API.</p></div><label class="module-search"><span>⌕</span><input type="search" id="rowSearch" placeholder="Search this list" aria-label="Search this list" /></label></div>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>@Model.PrimaryHeading</th><th>@Model.SecondaryHeading</th><th>@Model.ValueHeading</th><th>@Model.StatusHeading</th></tr></thead><tbody id="rowsBody">
+    @if (Model.Rows.Count == 0 && !Model.ApiUnavailable)
+    {
+        <tr><td colspan="4"><div class="empty-state"><span>⌕</span><b>No records found</b><small>The development seed may not have been applied yet.</small></div></td></tr>
+    }
+    @foreach (var row in Model.Rows)
+    {
+        <tr class="data-row"><td><b>@row.Primary</b></td><td>@row.Secondary</td><td>@row.Value</td><td><span class="record-status @(row.Status.ToLowerInvariant() is "active" or "paid" or "resolved" ? "record-good" : row.Status.ToLowerInvariant() is "overdue" or "critical" ? "record-warning" : "record-neutral")"><i></i>@row.Status</span></td></tr>
+    }
+    </tbody></table></div>
+</section>
+@section Scripts {
+<script>
+    document.getElementById('rowSearch')?.addEventListener('input', event => {
+        const query = event.target.value.toLowerCase();
+        document.querySelectorAll('.data-row').forEach(row => row.hidden = !row.innerText.toLowerCase().includes(query));
+    });
+</script>
+}

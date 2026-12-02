@@ -1,0 +1,39 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MDMS</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MDMS.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">M</span><span>meter<span class="brand-light">flow</span><small>DATA MANAGEMENT</small></span></a>
+            <div class="workspace-label">WORKSPACE</div>
+            <div class="role-switch"><span class="avatar avatar-purple">EA</span><span><b>Enterprise Admin</b><small>Phase 1 demo view</small></span><span class="chevron">⌄</span></div>
+            <div class="nav-label">OVERVIEW</div>
+            <a class="side-link active" asp-controller="Home" asp-action="Index"><span>◫</span> Dashboard</a>
+            <div class="nav-label">OPERATIONS</div>
+            <a class="side-link" href="#zones"><span>⌖</span> Zones <span class="nav-count">04</span></a>
+            <a class="side-link" asp-controller="Home" asp-action="Module" asp-route-module="meters"><span>◉</span> Meter management</a>
+            <a class="side-link" asp-controller="Home" asp-action="Module" asp-route-module="customers"><span>♙</span> Customers</a>
+            <a class="side-link" asp-controller="Home" asp-action="Module" asp-route-module="bills"><span>▤</span> Billing & payments</a>
+            <a class="side-link" asp-controller="Home" asp-action="Module" asp-route-module="alerts"><span>♧</span> Alerts</a>
+            <div class="nav-label">INSIGHTS</div>
+            <a class="side-link" href="#analytics"><span>▥</span> Reports & analytics</a>
+            <a class="side-link" asp-controller="Home" asp-action="Module" asp-route-module="activity"><span>◷</span> Audit log</a>
+            <div class="sidebar-bottom"><div class="help-card"><span class="help-icon">?</span><div><b>Need a hand?</b><small>View setup documentation</small></div><span>↗</span></div><div class="profile-row"><span class="avatar avatar-dark">AS</span><span><b>Alex Morgan</b><small>Enterprise Admin</small></span><span class="chevron">•••</span></div></div>
+        </aside>
+        <section class="main-column">
+            <header class="topbar"><div class="crumb">MDMS <span>/</span> <b>@ViewData["Title"]</b></div><div class="top-actions"><span class="system-status"><i></i> All systems operational</span><button class="icon-button" aria-label="Notifications">♧<em>3</em></button><button class="icon-button" aria-label="Toggle theme" id="themeToggle">◐</button><button class="language-button">EN <span>⌄</span></button><span class="avatar avatar-dark top-avatar">AS</span></div></header>
+            <main role="main" class="page-content">@RenderBody()</main>
+            <footer class="footer">© 2026 MeterFlow <span>Phase 1 · Read-only preview</span><span>System status: <b>Operational</b></span></footer>
+        </section>
+    </div>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
