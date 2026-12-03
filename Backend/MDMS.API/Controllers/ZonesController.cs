@@ -28,6 +28,7 @@ public class ZonesController(
 {
     // GET ALL ZONES
 
+    // List zones with their assigned admins and meter counts.
     [HttpGet]
     public async Task<IActionResult> GetZones()
     {
@@ -75,6 +76,7 @@ public class ZonesController(
 
     // GET SINGLE ZONE
 
+    // Return one zone by ID.
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetZone(int id)
     {
@@ -95,6 +97,7 @@ public class ZonesController(
     // PHASE 2: CREATE ZONE AND ZONE ADMIN
 
     /*
+    // Create the zone and its administrator in a single transaction.
     [HttpPost]
     public async Task<IActionResult> CreateZone(
         CreateZoneRequest request)
@@ -227,6 +230,7 @@ public class ZonesController(
     // PHASE 2: UPDATE ZONE
 
     /*
+    // Validate and save changes to the zone details.
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateZone(
         int id,
@@ -271,6 +275,7 @@ public class ZonesController(
     // GET DEACTIVATION IMPACT
     // Read-only endpoint, so it can remain active.
 
+    // Count the users and meters affected by deactivating a zone.
     [HttpGet("{id:int}/impact")]
     public async Task<IActionResult> GetZoneImpact(int id)
     {
@@ -301,6 +306,7 @@ public class ZonesController(
     // PHASE 2: ACTIVATE OR DEACTIVATE ZONE
 
     /*
+    // Apply a status change to the zone and affected records.
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateZoneStatus(
         int id,

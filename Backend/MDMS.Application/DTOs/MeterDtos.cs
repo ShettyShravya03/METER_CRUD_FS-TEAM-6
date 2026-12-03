@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MDMS.Application.DTOs;
 
+// Define the fields and validation rules for meter changes.
 public record MeterRequest(
     [Required, MaxLength(100)]
     string MeterNumber,
@@ -21,6 +22,7 @@ public record StatusRequest(
     string Status
 );
 
+// Carry the selected meter IDs for bulk deactivation.
 public record BulkDeactivateRequest(
     [Required]
     int[] Ids

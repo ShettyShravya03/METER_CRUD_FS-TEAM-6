@@ -1,0 +1,49 @@
+@* Collect customer details for the Zone Admin preview form. *@
+<dialog id="addCustomer">
+
+    <h3>Add Customer</h3>
+
+    <form onsubmit="previewSubmit(event)">
+
+        <label for="customerName">Full name *</label>
+
+        <input id="customerName"
+               class="form-control mb-3"
+               minlength="2"
+               maxlength="100"
+               required />
+
+        <label for="customerEmail">Email *</label>
+
+        <input id="customerEmail"
+               type="email"
+               class="form-control mb-3"
+               required />
+
+        <label for="customerPhone">Phone *</label>
+
+        <input id="customerPhone"
+               type="tel"
+               pattern="[0-9]{10}"
+               class="form-control mb-3"
+               required />
+
+        <label for="customerAddress">Address *</label>
+
+        <textarea id="customerAddress"
+                  class="form-control mb-3"
+                  required></textarea>
+
+        <button class="btn btn-primary">
+            Validate Customer
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>

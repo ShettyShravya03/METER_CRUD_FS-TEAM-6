@@ -1,0 +1,182 @@
+@* Render the appropriate form or confirmation for each authentication preview step. *@
+@model string
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <title>@Model - MDMS</title>
+
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("mdms-theme") || "light";
+    </script>
+
+    <link rel="stylesheet"
+          href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="/css/site.css" />
+
+</head>
+
+<body class="auth-body">
+
+<div class="auth-card">
+
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span> MDMS</div>
+
+    <h1>@(Model == "Login" ? "Sign in" : Model)</h1>
+
+    @if (Model == "Login")
+    {
+        <form onsubmit="previewSubmit(event)">
+
+            <label for="loginEmail">Email</label>
+
+            <input type="email" id="loginEmail" autocomplete="username"
+                   class="form-control mb-3"
+                   required />
+
+            <label for="loginPassword">Password</label>
+
+            <input type="password"
+                   id="loginPassword" autocomplete="current-password"
+                   class="form-control mb-2"
+                   required />
+
+            <label class="mb-3">
+                <input type="checkbox"
+                       onchange="togglePassword('loginPassword')" />
+                Show password
+            </label>
+
+            <div class="mb-3">
+                <label>
+                    <input type="checkbox" />
+                    Remember me
+                </label>
+            </div>
+
+            <button class="btn btn-primary w-100">
+                Preview sign-in
+            </button>
+
+        </form>
+
+        <a href="/forgot-password">
+            Forgot password?
+        </a>
+
+        <hr />
+
+        <h2 class="auth-preview-heading">Open a preview dashboard</h2>
+
+        <a class="btn btn-outline-primary w-100 mb-2"
+           href="/user/dashboard">
+            End-user
+        </a>
+
+        <a class="btn btn-outline-primary w-100 mb-2"
+           href="/zone/dashboard">
+            Zone Admin
+        </a>
+
+        <a class="btn btn-outline-primary w-100"
+           href="/enterprise/dashboard">
+            Enterprise Admin
+        </a>
+    }
+    else if (Model == "Forgot Password")
+    {
+        <form onsubmit="event.preventDefault(); location.href='/check-email';">
+
+            <label for="resetEmail">Email</label>
+
+            <input type="email" id="resetEmail" autocomplete="email"
+                   class="form-control mb-3"
+                   required />
+
+            <button class="btn btn-primary w-100">
+                Continue
+            </button>
+
+        </form>
+    }
+    else if (Model == "Check Your Email")
+    {
+        <p>
+            This is a password reset interface preview.
+            No email has actually been sent.
+        </p>
+
+        <button disabled>Resend email</button>
+
+        <a class="btn btn-outline-primary"
+           href="/reset-password/demo-token">
+            Preview Reset Password
+        </a>
+    }
+    else if (Model == "Reset Password")
+    {
+        <form onsubmit="validatePassword(event, true)">
+
+            <label for="newPassword">New password</label>
+
+            <input type="password"
+                   name="password"
+                   id="newPassword"
+                   minlength="8"
+                   class="form-control mb-3"
+                   required />
+
+            <label for="confirmPassword">Confirm password</label>
+
+            <input type="password"
+                   name="confirmPassword"
+                   id="confirmPassword"
+                   class="form-control mb-3"
+                   required />
+
+            <label>
+                <input type="checkbox"
+                       onchange="togglePassword('newPassword'); togglePassword('confirmPassword')" />
+                Show passwords
+            </label>
+
+            <p>Minimum 8 characters.</p>
+
+            <button class="btn btn-primary w-100">
+                Validate password
+            </button>
+
+        </form>
+    }
+    else
+    {
+        <p>
+            Password validation completed successfully.
+            No account password was changed.
+        </p>
+    }
+
+    @if (Model != "Login")
+    {
+        <a href="/login">Back to Login</a>
+    }
+
+    <partial name="_Toast" />
+
+</div>
+
+<script src="/js/site.js"></script>
+
+</body>
+</html>

@@ -21,6 +21,7 @@ public class AnalyticsController(
     // CONSUMPTION - ALL AUTHENTICATED ROLES
     // ==========================================
 
+    // Group meter consumption into intervals for the requested period.
     [HttpGet("consumption")]
     public async Task<IActionResult> GetConsumption(
         string range = "Week",
@@ -72,6 +73,7 @@ public class AnalyticsController(
         if (meterId.HasValue)
             query = query.Where(x => x.MeterId == meterId);
 
+        // Keep matching current and previous intervals together for comparison.
         var buckets = new List<
             (string Label, DateTime Start, DateTime End,
              DateTime PreviousStart, DateTime PreviousEnd)>();
@@ -192,6 +194,7 @@ public class AnalyticsController(
     // USER DASHBOARD - CONSUMER ONLY
     // ==========================================
 
+    // Summarize billing and consumption for the current consumer.
     [HttpGet("user-dashboard")]
     public async Task<IActionResult> UserDashboard(int userId)
     {
@@ -261,6 +264,7 @@ public class AnalyticsController(
     // ==========================================
 
    
+    // Summarize meter activity and usage for the assigned zone.
     [HttpGet("zone-dashboard")]
     public async Task<IActionResult> GetZoneDashboard(
         int zoneId)
@@ -325,6 +329,7 @@ public class AnalyticsController(
     // ENTERPRISE DASHBOARD - ENTERPRISE ONLY
     // ==========================================
 
+    // Return system-wide counts for the enterprise dashboard.
     [HttpGet("enterprise-dashboard")]
     public async Task<IActionResult> EnterpriseDashboard()
     {
@@ -350,6 +355,7 @@ public class AnalyticsController(
     // ZONE COMPARISON - ENTERPRISE ONLY
     // ==========================================
 
+    // Compare the consumption totals for each zone over the selected period.
     [HttpGet("zone-comparison")]
     public async Task<IActionResult> ZoneComparison(
         string period = "Month")

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MDMS.Application.DTOs;
 
+// Define the sign-in and password reset request payloads.
 public record LoginRequest(
     [Required, EmailAddress] string Email,
     [Required] string Password

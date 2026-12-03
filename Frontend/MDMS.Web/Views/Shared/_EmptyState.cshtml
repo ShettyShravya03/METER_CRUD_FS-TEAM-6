@@ -1,0 +1,16 @@
+@* Offer a way to clear query filters when no records match. *@
+@model string
+
+<div class="empty-state">
+
+    <div style="font-size:32px" aria-hidden="true">∅</div>
+
+    <h4>No data available</h4>
+
+    <p>@Model</p>
+
+    <a href="@Context.Request.Path">
+        Reset filters
+    </a>
+
+</div>
