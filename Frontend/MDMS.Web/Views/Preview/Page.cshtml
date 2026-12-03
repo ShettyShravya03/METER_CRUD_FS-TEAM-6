@@ -1,0 +1,413 @@
+@* Compose feature pages from role-specific actions, stats, filters, charts, and tables. *@
+@model PageModel
+
+@{
+    var dashboard = Model.Feature == "dashboard";
+    var hasCharts = Model.Data?.Charts.Count > 0;
+    var showFilters = !Model.IsDetail && Model.Feature is not ("profile" or "settings") &&
+        !(dashboard && Model.Role == "enterprise");
+    var showTable = !dashboard || Model.Role == "enterprise" || Model.Data?.Rows.Count > 0;
+}
+
+<div class="page-header">
+
+    <partial name="_PageHeader" model="Model" />
+
+    <div>
+
+        @if (Model.Role == "zone" &&
+             Model.Feature is "dashboard" or "meters")
+        {
+            <button class="btn btn-primary"
+                    onclick="openDialog('addMeter')">
+                Add Meter
+            </button>
+        }
+
+        @if (Model.Role == "enterprise" &&
+             Model.Feature == "zones")
+        {
+            <button class="btn btn-primary"
+                    onclick="openDialog('addZone')">
+                Add Zone
+            </button>
+        }
+
+        @if (Model.Role == "zone" &&
+             Model.Feature == "customers" &&
+             !Model.IsDetail)
+        {
+            <button class="btn btn-primary"
+                    onclick="openDialog('addCustomer')">
+                Add Customer
+            </button>
+        }
+
+        @if (dashboard && Model.Role == "zone")
+        {
+            <a class="btn btn-outline-primary" href="/zone/reports">Generate Report</a>
+        }
+
+        @if (Model.Feature == "reports")
+        {
+            <button class="btn btn-primary"
+                    onclick="openDialog('reportDialog')">
+                Generate Report
+            </button>
+        }
+
+    </div>
+
+</div>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger">
+        @Model.Error
+
+        <a href="@Context.Request.Path@Context.Request.QueryString">
+            Retry
+        </a>
+    </div>
+}
+else if (Model.Data != null)
+{
+    @if (Model.Role == "user" &&
+         Model.Feature == "dashboard")
+    {
+        var customerName = Model.Data.Stats
+            .FirstOrDefault(s => s.Label == "Welcome")?.Value;
+
+        var zoneName = Model.Data.Stats
+            .FirstOrDefault(s => s.Label == "Zone")?.Value;
+
+        var synced = Model.Data.Stats
+            .FirstOrDefault(s => s.Label == "Last synced")?.Value;
+
+        var source = Model.Data.Stats
+            .FirstOrDefault(s => s.Label == "Source meter")?.Value;
+
+        <div class="welcome-banner">
+
+            <div>
+                <h2>Welcome, @customerName</h2>
+
+                <p>
+                    @DateTime.Today.ToString("dddd, dd MMMM yyyy")
+                    · @zoneName
+                </p>
+
+                <small>
+                    Last synced: @synced
+                    | Source meter: @source
+                </small>
+            </div>
+
+            <div class="action-list" aria-label="Quick actions">
+
+                <a class="btn btn-primary"
+                   href="/user/bills">Pay Bill</a>
+
+                <a class="btn btn-secondary"
+                   href="/user/bills">Bill History</a>
+
+                <a class="btn btn-secondary"
+                   href="/user/meter-data">Detailed Usage</a>
+
+                <a class="btn btn-secondary"
+                   href="/user/profile#notifications">
+                    Manage Notifications
+                </a>
+            </div>
+        </div>
+    }
+
+    @if (Model.Data.Stats.Count > 0)
+    {
+        <div class="stats-grid @(dashboard ? "dashboard-stats" : "")">
+
+            @foreach (var stat in Model.Data.Stats)
+            {
+                if (Model.Role == "user" &&
+                    Model.Feature == "dashboard" &&
+                    stat.Label is "Welcome" or "Zone"
+                        or "Last synced" or "Source meter")
+                {
+                    continue;
+                }
+
+                <partial name="_StatCard" model="stat" />
+            }
+
+        </div>
+    }
+
+    @if (Model.Feature == "users")
+    {
+        var selectedType =
+            Context.Request.Query["userType"].ToString();
+
+        if (string.IsNullOrWhiteSpace(selectedType))
+        {
+            selectedType = "Admins";
+        }
+
+        <div class="panel mdms-tabs">
+
+            <a href="/enterprise/users?userType=Admins"
+               class="@(selectedType == "Admins" ? "active" : "")">
+                Admins
+            </a>
+
+            <a href="/enterprise/users?userType=Consumers"
+               class="@(selectedType == "Consumers" ? "active" : "")">
+                Consumers
+            </a>
+
+        </div>
+    }
+
+    @if (showFilters && !(dashboard && hasCharts))
+    {
+        <partial name="_AdvancedFilters" model="Model" />
+    }
+
+    @if (Model.Title == "Bill Details")
+    {
+        <div class="mb-3">
+            <button class="btn btn-primary"
+                    onclick="window.print()">
+                Print
+            </button>
+
+            <button class="btn btn-secondary" disabled>
+                Download PDF
+            </button>
+
+            <button class="btn btn-secondary" disabled>
+                Pay Now
+            </button>
+        </div>
+    }
+
+    @if (Model.Feature == "profile")
+    {
+        <partial name="_Profile" model="Model" />
+    }
+    else if (Model.Feature == "settings")
+    {
+        <form class="panel"
+              onsubmit="previewSubmit(event)">
+
+            <div class="settings-grid">
+                @foreach (var row in Model.Data.Rows)
+                {
+                    @foreach (var field in row.Fields)
+                    {
+                        var fieldId = $"setting-{row.Id}-{field.Key.Replace(' ', '-')}";
+
+                        <div>
+                            <label for="@fieldId">@field.Key</label>
+
+                            @if (bool.TryParse(field.Value, out var enabled))
+                            {
+                                <input id="@fieldId" type="checkbox" checked="@enabled" />
+                            }
+                            else
+                            {
+                                <input id="@fieldId" class="form-control"
+                                       value="@field.Value"
+                                       required />
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <button class="btn btn-primary">
+                Save preview
+            </button>
+
+        </form>
+    }
+    else if (Model.Feature == "zones" && Model.IsDetail)
+    {
+        <partial name="_ZoneDetails" model="Model" />
+    }
+    else
+    {
+        <div class="workspace-grid @(dashboard ? "dashboard-workspace" : "records-workspace") @(hasCharts && showTable ? "has-companion" : "")">
+            @if (hasCharts)
+            {
+                <partial name="_MultiChartCard" model="Model" />
+            }
+
+            @if (showTable)
+            {
+                <partial name="_DataTable" model="Model" />
+            }
+        </div>
+    }
+}
+
+<dialog id="addMeter">
+
+    <h3>Add Meter</h3>
+
+    <form action="/preview/validate/meter"
+          method="post"
+          onsubmit="validatePreviewForm(event)">
+
+        @Html.AntiForgeryToken()
+
+        <label for="meterNumber">Meter number *</label>
+
+        <input id="meterNumber"
+               name="MeterNumber"
+               class="form-control mb-3"
+               maxlength="50"
+               required />
+
+        <label for="meterCustomer">Customer ID *</label>
+
+        <input id="meterCustomer"
+               name="CustomerId"
+               type="number"
+               min="1"
+               class="form-control mb-3"
+               required />
+
+        <label for="meterAddress">Address *</label>
+
+        <input id="meterAddress"
+               name="Address"
+               class="form-control mb-3"
+               maxlength="250"
+               required />
+
+        <label for="meterTariff">Tariff category *</label>
+
+        <select id="meterTariff"
+                name="TariffCategory"
+                class="form-select mb-3"
+                required>
+
+            <option value="">Select category</option>
+
+            <option>Residential</option>
+
+            <option>Commercial</option>
+
+        </select>
+
+        <div class="validation-errors text-danger"></div>
+
+        <button class="btn btn-primary">
+            Validate
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>
+
+<dialog id="addZone">
+
+    <h3>Add Zone</h3>
+
+    <form action="/preview/validate/zone"
+          method="post"
+          onsubmit="validatePreviewForm(event)">
+
+        @Html.AntiForgeryToken()
+
+        <label for="zoneName">Zone name *</label>
+
+        <input id="zoneName" name="Name"
+               class="form-control mb-3"
+               maxlength="100"
+               required />
+
+        <label for="zoneAdmin">Assigned admin *</label>
+
+        <input id="zoneAdmin" name="Admin"
+               class="form-control mb-3"
+               required />
+
+        <label for="zoneLocation">Location *</label>
+
+        <input id="zoneLocation" name="Location"
+               class="form-control mb-3"
+               required />
+
+        <label for="zonePincode">Pincode *</label>
+
+        <input id="zonePincode" name="Pincode"
+               class="form-control mb-3"
+               pattern="[0-9]{6}"
+               maxlength="6"
+               required />
+
+        <label for="zoneDescription">Description *</label>
+
+        <textarea id="zoneDescription" name="Description"
+                  class="form-control mb-3"
+                  maxlength="500"
+                  required></textarea>
+
+        <div class="validation-errors text-danger"></div>
+
+        <button class="btn btn-primary">
+            Validate
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>
+
+<dialog id="reportDialog">
+
+    <h3>Generate Report</h3>
+
+    <form onsubmit="previewSubmit(event)">
+
+        <label for="reportFrom">From</label>
+        <input id="reportFrom" name="from" type="date"
+               class="form-control mb-3" required />
+
+        <label for="reportTo">To</label>
+        <input id="reportTo" name="to" type="date"
+               class="form-control mb-3" required />
+
+        <button class="btn btn-primary">
+            Validate
+        </button>
+
+        <button type="button"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>
+
+<partial name="_ConfirmDialog" />
+<partial name="_EditDialog" />
+@if (Model.Role == "zone")
+{
+    <partial name="_AddCustomer" />
+}
+
+<partial name="_Toast" />

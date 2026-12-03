@@ -19,6 +19,7 @@ public class MetersController(
     // GET ALL METERS
     // ==========================================
 
+    // Filter, sort, and paginate meters within the caller's scope.
     [HttpGet]
     public async Task<IActionResult> GetMeters(
         int? zoneId,
@@ -143,6 +144,7 @@ public class MetersController(
     // GET INDIVIDUAL METER
     // ==========================================
 
+    // Return one meter after checking access to it.
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetMeter(int id)
     {
@@ -167,6 +169,7 @@ public class MetersController(
     // GET INDIVIDUAL METER READINGS
     // ==========================================
 
+    // Return reading history for a meter the caller can access.
     [HttpGet("{id:int}/readings")]
     public async Task<IActionResult> GetReadings(int id)
     {
@@ -197,6 +200,7 @@ public class MetersController(
     // ==========================================
 
 
+    // Validate the customer, zone, and meter number before creating a meter.
     [HttpPost]
     public async Task<IActionResult> CreateMeter(
         MeterRequest request)
@@ -275,6 +279,7 @@ public class MetersController(
     // STEP 44 - UPDATE METER
     // ==========================================
 
+    // Validate the revised assignment and save the meter details.
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateMeter(
         int id,
@@ -337,6 +342,7 @@ public class MetersController(
     // STEP 45 - ACTIVATE / DEACTIVATE METER
     // ==========================================
 
+    // Check whether the meter can change to the requested status.
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateStatus(
         int id,
@@ -397,6 +403,7 @@ public class MetersController(
     // STEP 46 - BULK DEACTIVATE METERS
     // ==========================================
 
+    // Validate the entire selection before deactivating any meters.
     [HttpPost("bulk-deactivate")]
     public async Task<IActionResult> BulkDeactivate(
         BulkDeactivateRequest request)

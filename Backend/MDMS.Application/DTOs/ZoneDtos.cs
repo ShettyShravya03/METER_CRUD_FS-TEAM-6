@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MDMS.Application.DTOs;
 
+// Collect zone details and the initial zone admin account.
 public record CreateZoneRequest(
     [Required, MaxLength(100)]
     string Name,

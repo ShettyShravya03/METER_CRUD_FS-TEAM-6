@@ -22,6 +22,7 @@ public class ProfileController(
 {
     // GET PROFILE
 
+    // Return the profile and notification preferences for the selected user.
     [HttpGet]
     public async Task<IActionResult> GetProfile(
         int userId = 3)
@@ -53,6 +54,7 @@ public class ProfileController(
     // UPDATE PERSONAL DETAILS
 
     /*
+    // Validate and update the current profile details.
     [HttpPut]
     public async Task<IActionResult> UpdateProfile(
         UpdateProfileRequest request)
@@ -95,6 +97,7 @@ public class ProfileController(
     // CHANGE PASSWORD
 
     /*
+    // Verify the current password before replacing it.
     [HttpPut("password")]
     public async Task<IActionResult> ChangePassword(
         ChangePasswordRequest request)
@@ -168,6 +171,7 @@ public class ProfileController(
     // UPDATE NOTIFICATION PREFERENCES
 
     /*
+    // Update the current user's notification preferences.
     [HttpPut("notifications")]
     public async Task<IActionResult>
         UpdateNotificationPreferences(

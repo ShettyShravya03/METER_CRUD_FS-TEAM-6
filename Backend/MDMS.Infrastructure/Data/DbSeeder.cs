@@ -5,317 +5,446 @@ namespace MDMS.Infrastructure.Data;
 
 public static class DbSeeder
 {
-    public static void Seed(MdmsDbContext db)
+    // Populate sample records for a database that has not been seeded.
+    public static async Task SeedAsync(MdmsDbContext db)
     {
-        if (db.Zones.Any())
+        if (await db.Zones.AnyAsync())
             return;
 
-        using var transaction = db.Database.BeginTransaction();
+        // Keep the related sample records in one transaction.
+        await using var transaction =
+            await db.Database.BeginTransactionAsync();
 
+        // Use a fixed seed to generate repeatable sample data.
         var random = new Random(42);
+
+        var today = new DateTime(
+            2026, 12, 2, 0, 0, 0,
+            DateTimeKind.Utc);
+
+        var firstMonth = new DateTime(
+            2025, 12, 1, 0, 0, 0,
+            DateTimeKind.Utc);
 
         string[] zoneNames =
         {
-            "Mangalore", "Udupi",
-            "Surathkal", "Mulki"
+            "Mangalore",
+            "Udupi",
+            "Surathkal",
+            "Mulki"
         };
 
         string[] pincodes =
         {
-            "575001", "576101",
-            "575014", "574154"
+            "575001",
+            "576101",
+            "575014",
+            "574154"
         };
 
-        var today = new DateTime(2026, 11, 24);
-        var firstMonth = new DateTime(2025, 11, 1);
+        var zones = new List<Zone>();
 
-        // Create Enterprise Admin
+        // ZONES
+
+        for (int i = 0; i < zoneNames.Length; i++)
+        {
+            zones.Add(new Zone
+            {
+                Name = zoneNames[i],
+                Location = zoneNames[i],
+                Pincode = pincodes[i],
+                Description =
+                    $"Electricity distribution - {zoneNames[i]}",
+                Admin = $"{zoneNames[i]} Admin",
+                Status = "Active"
+            });
+        }
+
+        db.Zones.AddRange(zones);
+        await db.SaveChangesAsync();
+
+        // ENTERPRISE ADMIN
+
         db.Users.Add(new User
         {
             Name = "Enterprise Admin",
             Email = "enterprise@mdms.example",
+            Phone = "9000000000",
             Role = "Enterprise",
-            Status = "Active"
+            CreatedAt = firstMonth
         });
 
-        // Create four zones
-        for (int z = 0; z < 4; z++)
+        // ZONE ADMINS AND CUSTOMERS
+
+        foreach (var zone in zones)
         {
-            var zone = new Zone
-            {
-                Name = zoneNames[z],
-                Location = zoneNames[z],
-                Pincode = pincodes[z],
-                Admin = $"{zoneNames[z]} Admin",
-                Description = "Electricity distribution zone",
-                Status = "Active"
-            };
-
-            db.Zones.Add(zone);
-            db.SaveChanges();
-
-            // Create Zone Admin
             db.Users.Add(new User
             {
                 Name = zone.Admin,
-                Email = $"zone{z + 1}@mdms.example",
+                Email = $"admin{zone.Id}@mdms.example",
+                Phone = $"900000000{zone.Id}",
                 Role = "ZoneAdmin",
                 ZoneId = zone.Id,
-                Status = "Active"
+                CreatedAt = firstMonth
             });
 
-            // Create 12 customers per zone
             for (int u = 1; u <= 12; u++)
             {
-                var user = new User
+                db.Users.Add(new User
                 {
                     Name = $"{zone.Name} Customer {u}",
-                    Email = $"customer{z + 1}_{u}@mdms.example",
-                    Phone = $"90000{z + 1}{u:D4}",
+                    Email =
+                        $"customer{zone.Id}_{u}@mdms.example",
+                    Phone =
+                        $"91{zone.Id:D2}{u:D6}",
                     Role = "Consumer",
                     ZoneId = zone.Id,
-                    Status = u == 12 ? "Deactivated" : "Active"
-                };
+                    CreatedAt = firstMonth,
+                    Status = u == 12
+                        ? "Deactivated"
+                        : "Active",
+                    DeactivatedAt = u == 12
+                    ? today.AddDays(-10)
+                    : null,
+                });
+            }
 
-                db.Users.Add(user);
-                db.SaveChanges();
+            db.ZoneSettings.Add(new ZoneSetting
+            {
+                ZoneId = zone.Id,
+                HighConsumption = 350,
+                LowConsumption = 10,
+                AbnormalFrequency = 5,
+                InactiveDuration = 7
+            });
+        }
 
-                // First two customers have two meters each
-                int meterCount = u <= 2 ? 2 : 1;
+        await db.SaveChangesAsync();
+
+        var users = await db.Users
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+
+        var customers = users
+            .Where(x => x.Role == "Consumer")
+            .ToList();
+
+        // NOTIFICATION PREFERENCES
+
+        foreach (var user in users)
+        {
+            db.UserNotificationPreferences.Add(
+                new UserNotificationPreference
+                {
+                    UserId = user.Id,
+                    EmailEnabled = true,
+                    SmsEnabled = true
+                });
+        }
+
+        // ENTERPRISE SETTINGS
+
+        db.EnterpriseSettings.Add(
+            new EnterpriseSetting
+            {
+                RetentionDays = 365,
+                AutoLogoutMinutes = 30,
+                AuditRetentionDays = 180,
+                TimeZone = "Asia/Kolkata",
+                Language = "English",
+                Currency = "INR"
+            });
+
+        // METERS
+
+        foreach (var zone in zones)
+        {
+            var zoneCustomers = customers
+                .Where(x => x.ZoneId == zone.Id)
+                .ToList();
+
+            for (int i = 0;
+                i < zoneCustomers.Count; i++)
+            {
+                var customer = zoneCustomers[i];
+
+                int meterCount = i < 2 ? 2 : 1;
 
                 for (int m = 1; m <= meterCount; m++)
                 {
                     db.Meters.Add(new Meter
                     {
-                        MeterNumber = $"MTR-{z + 1}-{u:D2}-{m}",
-                        UserId = user.Id,
+                        MeterNumber =
+                            $"MDMS-{zone.Id:D2}-{i + 1:D3}-{m}",
+
+                        UserId = customer.Id,
                         ZoneId = zone.Id,
-                        Address = $"{u}, Main Road, {zone.Name}",
+
+                        Address =
+                            $"{i + 1}, Main Road, {zone.Name}",
+
+                        Status = customer.Status,
+
                         InstalledDate = firstMonth,
-                        TariffCategory = "Domestic",
-                        LastReading = random.Next(2000, 5000),
-                        Status = u == 12
-                            ? "Deactivated"
-                            : "Active"
+
+                        TariffCategory = "Residential",
+
+                        LastReading = 0
                     });
                 }
-
-                double reading = 1000;
-
-                // Generate 12 months of bills per customer
-                for (int b = 0; b < 12; b++)
-                {
-                    var month = firstMonth.AddMonths(b);
-                    var dueDate = month.AddMonths(1).AddDays(14);
-
-                    var bill = new Bill
-                    {
-                        UserId = user.Id,
-                        Month = month,
-                        DueDate = dueDate,
-
-                        Status = b == 11
-                            ? (u % 3 == 0 ? "Overdue" : "Pending")
-                            : "Paid"
-                    };
-
-                    if (bill.Status == "Paid")
-                    {
-                        bill.PaidOn = month
-                            .AddMonths(1)
-                            .AddDays(4);
-                    }
-
-                    db.Bills.Add(bill);
-                    db.SaveChanges();
-
-                    int days = DateTime.DaysInMonth(
-                        month.Year, month.Month);
-
-                    decimal total = 0;
-
-                    // Generate daily bill readings
-                    for (int d = 1; d <= days; d++)
-                    {
-                        double units =
-                            random.Next(50, 180) / 10.0;
-
-                        reading += units;
-
-                        decimal cost = (decimal)units * 6.5m;
-                        total += cost;
-
-                        db.BillDays.Add(new BillDay
-                        {
-                            BillId = bill.Id,
-                            Date = new DateTime(
-                                month.Year, month.Month, d),
-
-                            Reading = Math.Round(reading, 2),
-                            Consumption = units,
-                            Cost = cost
-                        });
-                    }
-
-                    bill.Amount = total;
-                }
-
-                db.SaveChanges();
             }
-
-            // Zone-level settings
-            db.Settings.Add(new Setting
-            {
-                ZoneId = zone.Id,
-                HighConsumption = 30,
-                LowConsumption = 2,
-                AbnormalFrequency = 5,
-                InactiveDuration = 24,
-                EmailEnabled = true,
-                SmsEnabled = true
-            });
         }
 
-        db.SaveChanges();
+        await db.SaveChangesAsync();
 
-        // Retrieve generated meters
-        var meters = db.Meters
+        var meters = await db.Meters
             .OrderBy(x => x.Id)
-            .ToList();
+            .ToListAsync();
 
-        // Retrieve generated customers
-        var customers = db.Users
-            .Where(x => x.Role == "Consumer")
-            .OrderBy(x => x.Id)
-            .ToList();
+        // DAILY AND HOURLY READINGS
 
-        // Retrieve generated zones
-        var zones = db.Zones
-            .OrderBy(x => x.Id)
-            .ToList();
-
-        // Retrieve admins - declared only once
-        var admins = db.Users
-            .Where(x => x.Role == "ZoneAdmin"
-                     || x.Role == "Enterprise")
-            .OrderBy(x => x.Id)
-            .ToList();
-
-        // Generate daily and hourly meter readings
         foreach (var meter in meters)
         {
-            double value = 1000;
+            double cumulative = 1000;
 
-            for (int day = 365; day >= 1; day--)
+            for (var date = firstMonth;
+                date < today;
+                date = date.AddDays(1))
             {
-                var date = today.AddDays(-day);
+                double units = Math.Round(
+                    3 + random.NextDouble() * 12, 2);
 
-                // Last two days have hourly readings
-                int intervals = day <= 2 ? 24 : 1;
-
-                for (int hour = 0; hour < intervals; hour++)
+                if (date == today.AddDays(-1))
                 {
-                    double units = intervals == 24
-                        ? random.Next(2, 12) / 10.0
-                        : random.Next(60, 180) / 10.0;
+                    double hourlyUnits =
+                        Math.Round(units / 24, 4);
 
-                    value += units;
+                    for (int hour = 0; hour < 24; hour++)
+                    {
+                        cumulative += hourlyUnits;
+
+                        db.Readings.Add(new Reading
+                        {
+                            MeterId = meter.Id,
+                            Date = date.AddHours(hour),
+                            Units = hourlyUnits,
+                            Value = Math.Round(cumulative, 4),
+                            Notes = "Hourly reading"
+                        });
+                    }
+                }
+                else
+                {
+                    cumulative += units;
 
                     db.Readings.Add(new Reading
                     {
                         MeterId = meter.Id,
-                        Date = date.AddHours(hour),
+                        Date = date,
                         Units = units,
-                        Value = Math.Round(value, 2),
-                        Notes = "Normal"
+                        Value = Math.Round(cumulative, 2),
+                        Notes = "Daily reading"
                     });
                 }
             }
 
-            meter.LastReading = Math.Round(value, 2);
+            meter.LastReading =
+                Math.Round(cumulative, 2);
         }
 
-        // STEP 49.2
-        // Generate 24 alerts across all four zones
+        await db.SaveChangesAsync();
+
+        // BILLS
+
+        foreach (var customer in customers)
+        {
+            for (int month = 0; month < 12; month++)
+            {
+                var billingMonth =
+                    firstMonth.AddMonths(month);
+
+                string status = month switch
+                {
+                    11 => "Pending",
+                    10 => "Overdue",
+                    _ => "Paid"
+                };
+
+                var dueDate = billingMonth
+                    .AddMonths(1)
+                    .AddDays(9);
+
+                db.Bills.Add(new Bill
+                {
+                    UserId = customer.Id,
+                    Month = billingMonth,
+                    Amount = random.Next(800, 2400),
+                    DueDate = dueDate,
+                    Status = status,
+                    PaidOn = status == "Paid"
+                        ? dueDate.AddDays(-3)
+                        : null
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        // DAILY BILL BREAKDOWN
+
+        var bills = await db.Bills.ToListAsync();
+
+        var readings = await db.Readings
+            .AsNoTracking()
+            .ToListAsync();
+
+        var readingsByMeter = readings
+            .ToLookup(x => x.MeterId);
+
+        foreach (var bill in bills)
+        {
+            int days = DateTime.DaysInMonth(
+                bill.Month.Year,
+                bill.Month.Month);
+
+            var customerMeters = meters
+                .Where(x => x.UserId == bill.UserId)
+                .ToList();
+
+            decimal dailyCost =
+                Math.Round(bill.Amount / days, 2);
+
+            for (int day = 0; day < days; day++)
+            {
+                var date = bill.Month.AddDays(day);
+
+                var dailyReadings = customerMeters
+                    .SelectMany(m =>
+                        readingsByMeter[m.Id])
+                    .Where(r => r.Date.Date == date)
+                    .ToList();
+
+                db.BillDays.Add(new BillDay
+                {
+                    BillId = bill.Id,
+                    Date = date,
+
+                    Reading = dailyReadings
+                        .GroupBy(r => r.MeterId)
+                        .Sum(g => g.Max(r => r.Value)),
+
+                    Consumption = dailyReadings
+                        .Sum(r => r.Units),
+
+                    Cost = day == days - 1
+                        ? bill.Amount -
+                          dailyCost * (days - 1)
+                        : dailyCost
+                });
+            }
+        }
+
+        // ALERTS
+
+        string[] severities =
+        {
+            "Critical", "Warning", "Info"
+        };
+
+        string[] alertMessages =
+        {
+            "High consumption detected",
+            "Meter requires maintenance",
+            "Abnormal reading frequency",
+            "Meter communication delayed",
+            "Low consumption detected"
+        };
+
         for (int i = 0; i < 24; i++)
         {
-            // Select zones in rotation
             var zone = zones[i % zones.Count];
 
-            // Retrieve only meters belonging to that zone
             var zoneMeters = meters
                 .Where(x => x.ZoneId == zone.Id)
                 .ToList();
 
-            // Select a random meter from the selected zone
-            var meter = zoneMeters[
-                random.Next(zoneMeters.Count)];
+            var meter =
+                zoneMeters[(i / zones.Count)
+                % zoneMeters.Count];
 
             db.Alerts.Add(new Alert
             {
-                MeterId = meter.Id,
                 ZoneId = meter.ZoneId,
+                MeterId = meter.Id,
 
-                Message = i % 2 == 0
-                    ? "High consumption"
-                    : "Abnormal reading",
+                Message =
+                    alertMessages[i % alertMessages.Length],
 
-                Severity = i % 3 == 0
-                    ? "Critical"
-                    : "Warning",
+                Severity =
+                    severities[i % severities.Length],
 
-                Status = (i / zones.Count) % 4 == 0
+                Status = i % 3 == 0
                     ? "Resolved"
                     : "Pending",
 
-                Timestamp = today.AddHours(-i)
+                Timestamp = today.AddHours(-i),
+
+                IsRead = i % 2 == 0
             });
         }
 
-        // Notification types
-        string[] types =
+        // CUSTOMER NOTIFICATIONS
+
+        string[] notificationTypes =
         {
-            "Bill generated",
-            "Payment due soon",
-            "Payment received",
-            "High consumption",
+            "Bill Generated",
+            "Payment Due",
+            "Payment Received",
+            "High Consumption",
             "Maintenance"
         };
 
-        // Generate 20 notifications for the demo customer
-        for (int i = 0; i < 20; i++)
+        foreach (var customer in customers)
         {
-            db.Notifications.Add(new Notification
+            for (int i = 0; i < 15; i++)
             {
-                UserId = customers[0].Id,
-                Type = types[i % types.Length],
-                Message = types[i % types.Length],
-                IsRead = i % 3 == 0,
-                Timestamp = today.AddHours(-i)
-            });
+                string type = notificationTypes[
+                    i % notificationTypes.Length];
+
+                db.Notifications.Add(
+                    new Notification
+                    {
+                        UserId = customer.Id,
+                        Type = type,
+                        Message = $"{type} - MDMS notification",
+                        IsRead = i % 3 == 0,
+                        Timestamp = today.AddDays(-i)
+                    });
+            }
         }
 
-        // Generate 40 audit logs
-        // Use the admins list already declared above
+        // AUDIT LOGS
+
+        string[] actions =
+        {
+            "Login",
+            "View Meter",
+            "View Customer",
+            "View Report",
+            "View Settings"
+        };
+
         for (int i = 0; i < 40; i++)
         {
-            var admin = admins[i % admins.Count];
-
-            var meter = meters[i % meters.Count];
-
             db.AuditLogs.Add(new AuditLog
             {
-                User = admin.Name,
+                User = users[i % users.Count].Name,
 
-                Action = i % 3 == 0
-                    ? "View"
-                    : i % 3 == 1
-                        ? "Update"
-                        : "Generate report",
+                Action = actions[i % actions.Length],
 
-                Resource = meter.MeterNumber,
+                Resource = "MDMS",
 
-                Status = i % 7 == 0
+                Status = i % 8 == 0
                     ? "Failed"
                     : "Success",
 
@@ -323,20 +452,8 @@ public static class DbSeeder
             });
         }
 
-        // Enterprise-level settings
-        db.Settings.Add(new Setting
-        {
-            RetentionDays = 365,
-            AutoLogoutMinutes = 30,
-            AuditRetentionDays = 180,
-            EmailEnabled = true,
-            SmsEnabled = true,
-            TimeZone = "Asia/Kolkata",
-            Language = "English",
-            Currency = "INR"
-        });
+        await db.SaveChangesAsync();
 
-        db.SaveChanges();
-        transaction.Commit();
+        await transaction.CommitAsync();
     }
 }

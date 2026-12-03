@@ -1,0 +1,173 @@
+@* Derive table columns from the response and show actions supported by the current feature. *@
+@model PageModel
+
+@{
+    var rows = Model.Data?.Rows
+        ?? new List<RowModel>();
+
+    var hasActions = Model.IsDetail
+        ? Model.Feature is "zones" or "customers"
+        : Model.Feature is "meters" or "zones" or "customers" or "bills";
+
+    var columns = rows.FirstOrDefault()?
+        .Fields.Keys.ToList()
+        ?? new List<string>();
+}
+
+<div class="panel data-panel">
+    @if (Model.Feature == "dashboard" && Model.Role == "enterprise")
+    {
+        <div class="section-heading">
+            <h4>Recent Critical Alerts</h4>
+            <a href="/enterprise/alerts?severity=Critical">View all critical alerts</a>
+        </div>
+    }
+
+    @if (rows.Count == 0)
+    {
+        <partial name="_EmptyState"
+                 model="@("Try changing your search or filters.")" />
+    }
+    else
+    {
+        <input type="search"
+               class="form-control mb-3"
+               aria-label="Search records"
+               placeholder="Search records"
+               oninput="searchTable(this)" />
+
+        <div class="table-responsive">
+
+            <table class="table mdms-table">
+
+                <thead>
+                    <tr>
+                        <th class="table-selection">
+                            <input type="checkbox"
+                                   onchange="selectAll(this)" />
+                        </th>
+
+                        <th onclick="sortTable(this)">ID ↕</th>
+
+                        @foreach (var column in columns)
+                        {
+                            <th onclick="sortTable(this)">
+                                @column ↕
+                            </th>
+                        }
+
+                        @if (hasActions)
+                        {
+                            <th scope="col" class="table-actions">Actions</th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr class="@(row.Fields.GetValueOrDefault("Status") == "Unread" ? "unread-row" : "")">
+                            <td class="table-selection">
+                                <input type="checkbox" />
+                            </td>
+
+                            <td>@row.Id</td>
+
+                            @foreach (var column in columns)
+                            {
+                                var value =
+                                    row.Fields.GetValueOrDefault(
+                                        column, "");
+
+                                <td>
+                                    @if (column == "Status" ||
+                                         column == "Severity")
+                                    {
+                                        <partial name="_StatusBadge" model="value" />
+                                    }
+                                    else
+                                    {
+                                        @value
+                                    }
+                                </td>
+                            }
+
+                            @if (hasActions)
+                            {
+                                <td class="table-actions">
+                                    @if (!Model.IsDetail &&
+                                         Model.Feature is "meters" or "zones"
+                                             or "customers" or "bills")
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="/@Model.Role/@Model.Feature/@row.Id">
+                                            View
+                                        </a>
+                                    }
+
+                                    @if (Model.IsDetail &&
+                                         Model.Feature is "zones" or "customers")
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="/@Model.Role/meters/@row.Id">
+                                            View Meter
+                                        </a>
+                                    }
+
+                                    @if (!Model.IsDetail &&
+                                         Model.Feature is "meters" or "zones" or "customers")
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                data-id="@row.Id"
+                                                data-name="@row.Fields.GetValueOrDefault("Name", row.Fields.GetValueOrDefault("Meter", ""))"
+                                                data-status="@row.Fields.GetValueOrDefault("Status")"
+                                                onclick="openEdit(this)">
+                                            Edit
+                                        </button>
+
+                                        var action =
+                                            row.Fields.GetValueOrDefault("Status") == "Active"
+                                                ? "Deactivate"
+                                                : "Activate";
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-action="@action"
+                                                onclick="openConfirm(this.dataset.action)">
+                                            @action
+                                        </button>
+                                    }
+
+                                    @if (!Model.IsDetail &&
+                                         Model.Feature == "bills" &&
+                                         row.Fields.GetValueOrDefault("Status") != "Paid")
+                                    {
+                                        <button class="btn btn-sm btn-primary" disabled>
+                                            Pay
+                                        </button>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="pagination-controls">
+            <button onclick="changePage(this, -1)">
+                Previous
+            </button>
+
+            <span class="page-info"></span>
+
+            <button onclick="changePage(this, 1)">
+                Next
+            </button>
+        </div>
+    }
+
+</div>

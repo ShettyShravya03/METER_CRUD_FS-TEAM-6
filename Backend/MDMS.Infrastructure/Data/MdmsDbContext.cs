@@ -5,6 +5,7 @@ namespace MDMS.Infrastructure.Data;
 
 public class MdmsDbContext : DbContext
 {
+    // Initialize the context with the configured EF Core options.
     public MdmsDbContext(
         DbContextOptions<MdmsDbContext> options)
         : base(options)
@@ -14,25 +15,38 @@ public class MdmsDbContext : DbContext
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Meter> Meters => Set<Meter>();
+    public DbSet<Reading> Readings => Set<Reading>();
     public DbSet<Bill> Bills => Set<Bill>();
     public DbSet<BillDay> BillDays => Set<BillDay>();
-    public DbSet<Reading> Readings => Set<Reading>();
     public DbSet<Alert> Alerts => Set<Alert>();
-    public DbSet<Notification> Notifications => Set<Notification>();
-    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<Setting> Settings => Set<Setting>();
 
-    public DbSet<PasswordResetToken> PasswordResetTokens
-    => Set<PasswordResetToken>();
+    public DbSet<Notification> Notifications
+        => Set<Notification>();
 
-    protected override void OnModelCreating(ModelBuilder model)
+    public DbSet<AuditLog> AuditLogs
+        => Set<AuditLog>();
+
+    public DbSet<ZoneSetting> ZoneSettings
+        => Set<ZoneSetting>();
+
+    public DbSet<EnterpriseSetting> EnterpriseSettings
+        => Set<EnterpriseSetting>();
+
+    public DbSet<UserNotificationPreference>
+        UserNotificationPreferences
+        => Set<UserNotificationPreference>();
+
+    // Configure the database tables, column types, indexes, and relationships.
+    protected override void OnModelCreating(
+        ModelBuilder model)
     {
+        base.OnModelCreating(model);
+
         model.Entity<User>()
             .HasOne<Zone>()
             .WithMany()
             .HasForeignKey(x => x.ZoneId)
             .OnDelete(DeleteBehavior.Restrict);
-
 
         model.Entity<Meter>()
             .HasOne<Zone>()
@@ -46,6 +60,11 @@ public class MdmsDbContext : DbContext
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        model.Entity<Reading>()
+            .HasOne<Meter>()
+            .WithMany()
+            .HasForeignKey(x => x.MeterId);
+
         model.Entity<Bill>()
             .HasOne<User>()
             .WithMany()
@@ -56,10 +75,38 @@ public class MdmsDbContext : DbContext
             .WithMany()
             .HasForeignKey(x => x.BillId);
 
-        model.Entity<Reading>()
+        model.Entity<Alert>()
+            .HasOne<Zone>()
+            .WithMany()
+            .HasForeignKey(x => x.ZoneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Alert>()
             .HasOne<Meter>()
             .WithMany()
-            .HasForeignKey(x => x.MeterId);
+            .HasForeignKey(x => x.MeterId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Notification>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId);
+
+        model.Entity<ZoneSetting>()
+            .HasOne<Zone>()
+            .WithOne()
+            .HasForeignKey<ZoneSetting>(
+                x => x.ZoneId);
+
+        model.Entity<UserNotificationPreference>()
+            .HasOne<User>()
+            .WithOne()
+            .HasForeignKey<UserNotificationPreference>(
+                x => x.UserId);
+
+        model.Entity<User>()
+            .HasIndex(x => x.Email)
+            .IsUnique();
 
         model.Entity<Meter>()
             .HasIndex(x => x.MeterNumber)
@@ -72,19 +119,8 @@ public class MdmsDbContext : DbContext
         model.Entity<BillDay>()
             .Property(x => x.Cost)
             .HasPrecision(18, 2);
-        
-        model.Entity<PasswordResetToken>()
-        .Property(t => t.TokenHash)
-        .HasMaxLength(64)
-        .IsRequired();
 
-        model.Entity<PasswordResetToken>()
-            .HasIndex(t => t.TokenHash)
-            .IsUnique();
-
-        model.Entity<PasswordResetToken>()
-            .HasOne<User>()
-            .WithMany()
-            .HasForeignKey(t => t.UserId);
-            }
+        model.Entity<Reading>()
+            .ToTable("MeterReadings");
+    }
 }

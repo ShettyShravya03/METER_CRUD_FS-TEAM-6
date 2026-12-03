@@ -13,6 +13,7 @@ public class MonitoringController(
     : ControllerBase
 {
 
+    // List alerts that match the requested zone, severity, and status.
     [HttpGet("alerts")]
     public async Task<IActionResult> GetAlerts(
         int? zoneId, string? severity, string? status)
@@ -40,6 +41,7 @@ public class MonitoringController(
             .ToListAsync());
     }
 
+    // Return notifications for the current user.
     [HttpGet("notifications")]
     public async Task<IActionResult> GetNotifications(
         int userId, bool unreadOnly = false)
@@ -57,6 +59,7 @@ public class MonitoringController(
             .ToListAsync());
     }
 
+    // List audit events and apply the requested filters.
     [HttpGet("audit-logs")]
     public async Task<IActionResult> GetAuditLogs(
         string? user, string? status, DateTime? date)
@@ -78,21 +81,39 @@ public class MonitoringController(
             .ToListAsync());
     }
 
+    // Return zone settings when a zone is selected, or enterprise settings otherwise.
     [HttpGet("settings")]
-    public async Task<IActionResult> GetSettings(int? zoneId)
-    {
-        if (current.IsZoneAdmin)
+public async Task<IActionResult> GetSettings(int? zoneId)
+{
+    if (current.IsZoneAdmin)
     {
         zoneId = current.ZoneId;
 
         if (zoneId == null)
             return Forbid();
     }
-        var settings = await db.Settings
-            .FirstOrDefaultAsync(x => x.ZoneId == zoneId);
 
-        return settings == null
-            ? NotFound()
-            : Ok(settings);
+    // Zone-specific settings
+    if (zoneId.HasValue)
+    {
+        var zoneSettings = await db.ZoneSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ZoneId == zoneId.Value);
+
+        if (zoneSettings == null)
+            return NotFound();
+
+        return Ok(zoneSettings);
     }
+
+    // Enterprise-level settings
+    var enterpriseSettings = await db.EnterpriseSettings
+        .AsNoTracking()
+        .FirstOrDefaultAsync();
+
+    if (enterpriseSettings == null)
+        return NotFound();
+
+    return Ok(enterpriseSettings);
+}
 }

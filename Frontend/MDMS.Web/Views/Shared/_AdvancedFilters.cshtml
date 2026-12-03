@@ -1,0 +1,247 @@
+@* Render only filters supported by the current feature and keep their query values. *@
+@model PageModel
+
+<form method="get" class="panel filter-bar">
+
+    @if (Model.Feature is "meters" or "customers"
+        or "users" or "zones" or "audit-logs")
+    {
+        <label>
+            Search
+            <input name="search"
+                   class="form-control"
+                   value="@Context.Request.Query["search"]" />
+        </label>
+    }
+
+    @if (Model.Role == "enterprise" &&
+        Model.Feature is "meters" or "alerts")
+    {
+        <label>
+            Zone
+
+            <select name="zoneId" class="form-select">
+
+                <option value="">All zones</option>
+
+                @foreach (var zone in Model.Zones)
+                {
+                    <option value="@zone.Id"
+                            selected="@(Context.Request.Query["zoneId"] == zone.Id.ToString())">
+
+                        @zone.Fields.GetValueOrDefault("Name")
+
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    @if (Model.Feature == "reports" &&
+         Model.Role == "zone")
+    {
+        <label>
+            Meter
+
+            <select name="meterId" class="form-select">
+
+                <option value="">All meters</option>
+
+                @foreach (var meter in Model.Meters)
+                {
+                    <option value="@meter.Id"
+                            selected="@(Context.Request.Query["meterId"] == meter.Id.ToString())">
+
+                        @meter.Fields.GetValueOrDefault("Meter")
+
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    @if (Model.Feature == "alerts" &&
+         Model.Role != "user")
+    {
+        <label>
+            Severity
+
+            <select name="severity" class="form-select">
+
+                <option value="">All severities</option>
+
+                @foreach (var severity in
+                    new[] { "Critical", "Warning", "Info" })
+                {
+                    <option value="@severity"
+                            selected="@(Context.Request.Query["severity"] == severity)">
+                        @severity
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    @if (Model.Feature == "audit-logs")
+    {
+        <label>
+            User
+
+            <select name="auditUser" class="form-select">
+
+                <option value="">All users</option>
+
+                @foreach (var user in Model.Users)
+                {
+                    var name =
+                        user.Fields.GetValueOrDefault("Name");
+
+                    <option value="@name"
+                            selected="@(Context.Request.Query["auditUser"] == name)">
+                        @name
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    @if (Model.Feature is "reports" or
+         "meter-data" or "audit-logs")
+    {
+        <label>
+            From
+
+            <input type="date"
+                   name="from"
+                   class="form-control"
+                   value="@Context.Request.Query["from"]" />
+        </label>
+
+        <label>
+            To
+
+            <input type="date"
+                   name="to"
+                   class="form-control"
+                   value="@Context.Request.Query["to"]" />
+        </label>
+    }
+
+    @if (Model.Feature == "users")
+    {
+        <input type="hidden"
+               name="userType"
+               value="@Context.Request.Query["userType"]" />
+
+        <label>
+            Year
+
+            <select name="year" class="form-select">
+                <option value="">All years</option>
+
+                @foreach (var year in
+                    Enumerable.Range(2025, 3))
+                {
+                    <option value="@year"
+                            selected="@(Context.Request.Query["year"] == year.ToString())">
+                        @year
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    @if (Model.Feature is "dashboard"
+        or "reports" or "meter-data")
+    {
+        var ranges = Model.Role switch
+        {
+            "zone" => new[] { "Week", "Month" },
+
+            "enterprise" => new[] { "Month", "Year" },
+
+            _ when Model.Feature == "meter-data"
+                => new[] { "Day", "Week", "Month" },
+
+            _ => new[] { "Day", "Week", "Month", "Year" }
+        };
+
+        <label>
+            Period
+
+            <select name="range" class="form-select">
+
+                @foreach (var range in ranges)
+                {
+                    <option value="@range"
+                            selected="@(Context.Request.Query["range"] == range)">
+                        @range
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    @{
+        var statuses = Model.Feature switch
+        {
+            "bills" => new[]
+            {
+                "Paid", "Pending", "Overdue"
+            },
+
+            "alerts" when Model.Role == "user"
+                => new[] { "Unread", "Read" },
+
+            "alerts" => new[]
+            {
+                "Pending", "Resolved"
+            },
+
+            "audit-logs" => new[]
+            {
+                "Success", "Failed"
+            },
+
+            "meters" or "zones" or
+            "customers" or "users"
+                => new[] { "Active", "Deactivated" },
+
+            _ => Array.Empty<string>()
+        };
+    }
+
+    @if (statuses.Length > 0)
+    {
+        <label>
+            Status
+
+            <select name="status" class="form-select">
+
+                <option value="">All statuses</option>
+
+                @foreach (var status in statuses)
+                {
+                    <option value="@status"
+                            selected="@(Context.Request.Query["status"] == status)">
+                        @status
+                    </option>
+                }
+
+            </select>
+        </label>
+    }
+
+    <button class="btn btn-primary">
+        Apply
+    </button>
+
+    <a href="@Context.Request.Path">Clear</a>
+
+</form>

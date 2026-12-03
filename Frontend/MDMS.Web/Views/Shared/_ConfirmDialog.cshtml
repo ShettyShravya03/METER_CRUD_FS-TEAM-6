@@ -1,0 +1,25 @@
+@* Reuse this dialog with the action text supplied by the selected row. *@
+<dialog id="confirmDialog">
+
+    <h3 id="confirmTitle">Confirm Action</h3>
+
+    <p id="confirmMessage"></p>
+
+    <p class="text-muted">
+        This is a Phase 1 preview.
+        No database records will be modified.
+    </p>
+
+    <button type="button"
+            class="btn btn-danger"
+            onclick="confirmPreview()">
+        Confirm
+    </button>
+
+    <button type="button"
+            class="btn btn-secondary"
+            onclick="this.closest('dialog').close()">
+        Cancel
+    </button>
+
+</dialog>

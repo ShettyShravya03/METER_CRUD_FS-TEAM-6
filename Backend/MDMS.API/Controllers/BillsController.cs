@@ -12,6 +12,7 @@ public class BillsController(
     CurrentUserService current)
     : ControllerBase
 {
+    // List bills within the current user scope.
     [HttpGet]
     public async Task<IActionResult> GetBills(
         int userId,
@@ -40,6 +41,7 @@ public class BillsController(
         return Ok(new { items, total, page, pageSize });
     }
 
+    // Return a bill and its daily breakdown when accessible.
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetBill(int id)
     {

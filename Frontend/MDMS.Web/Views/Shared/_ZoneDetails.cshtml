@@ -1,0 +1,90 @@
+@* Keep zone meters and users in separate tabs. *@
+@model PageModel
+
+<div class="zone-detail-tabs">
+    <div class="panel">
+
+        <div class="mdms-tabs">
+
+            <button type="button"
+                    class="active"
+                    onclick="switchTab(this, 'zoneMeters')">
+                Meters
+            </button>
+
+            <button type="button"
+                    onclick="switchTab(this, 'zoneUsers')">
+                Users
+            </button>
+
+        </div>
+
+    </div>
+
+    <div id="zoneMeters" class="tab-content">
+
+        <partial name="_DataTable" model="Model" />
+
+    </div>
+
+    <div id="zoneUsers" class="tab-content" hidden>
+
+        <div class="panel">
+
+            <h4>Zone Users</h4>
+
+            @if (Model.RelatedUsers.Count == 0)
+            {
+                <p>No users found.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table mdms-table">
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var user in Model.RelatedUsers)
+                            {
+                                <tr>
+                                    <td>@user.Id</td>
+
+                                    <td>
+                                        @user.Fields.GetValueOrDefault("Name")
+                                    </td>
+
+                                    <td>
+                                        @user.Fields.GetValueOrDefault("Email")
+                                    </td>
+
+                                    <td>
+                                        @user.Fields.GetValueOrDefault("Role")
+                                    </td>
+
+                                    <td>
+                                        @user.Fields.GetValueOrDefault("Status")
+                                    </td>
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+
+</div></div>
