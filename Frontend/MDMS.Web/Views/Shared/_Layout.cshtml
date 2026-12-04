@@ -97,12 +97,23 @@
 
     <div class="header-spacer"></div>
 
-    <select class="form-select role-select" aria-label="Development role preview"
-            onchange="location.href='/' + this.value + '/dashboard'">
-        <option value="user" selected="@(role == "user")">End-user</option>
-        <option value="zone" selected="@(role == "zone")">Zone Admin</option>
-        <option value="enterprise" selected="@(role == "enterprise")">Enterprise Admin</option>
-    </select>
+  <div class="d-flex align-items-center gap-2">
+
+    <span class="fw-semibold">
+        @User.Identity?.Name
+    </span>
+
+    <span class="badge bg-primary">
+        @(
+            User.IsInRole("Enterprise")
+                ? "Enterprise Admin"
+                : User.IsInRole("ZoneAdmin")
+                    ? "Zone Admin"
+                    : "End-user"
+        )
+    </span>
+
+</div>
 
     <a class="icon-button" href="/@role/alerts" aria-label="Alerts" title="Alerts">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["alerts"]" /></svg>
@@ -122,7 +133,16 @@
         <div class="profile-menu">
             <a href="/@role/profile">Profile</a>
             <a href="/@role/profile#settings">Settings</a>
-            <a href="/login">Log out of preview</a>
+            <form method="post" action="/logout">
+
+    @Html.AntiForgeryToken()
+
+    <button type="submit"
+            class="btn btn-link text-danger">
+        Logout
+    </button>
+
+</form>
         </div>
     </details>
 </header>

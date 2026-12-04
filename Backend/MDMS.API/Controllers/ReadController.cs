@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using MDMS.Application.DTOs;
 using MDMS.Application.Services;
-
+using Microsoft.AspNetCore.Authorization;
+using MDMS.Application.Interfaces;
 namespace MDMS.API.Controllers;
 
 [ApiController]
 [Route("api")]
 [Route("api/preview")]
+[Authorize]
 public class ReadController(
-    ReadService service) : ControllerBase
+    ReadService service,
+    ICurrentAccount current) : ControllerBase
 {
     // Load a preview page using the requested feature and filters.
     [HttpGet("{feature}")]
@@ -79,46 +82,150 @@ public class ReadController(
     }
 
     // Validate the filters, then return the read model or a 404.
-    private async Task<IActionResult> Result(
-        string feature,
-        ReadFilter filter)
+   private async Task<IActionResult> Result(
+    string feature,
+    ReadFilter filter)
+{
+    if (!int.TryParse(
+        User.FindFirst("profile_id")?.Value,
+        out int userId))
     {
-        // Reject invalid inputs before querying the preview repository.
-        if (filter.From.HasValue &&
-            filter.To.HasValue &&
-            filter.From.Value > filter.To.Value)
-        {
-            return BadRequest(new
-            {
-                message = "Invalid date range."
-            });
-        }
-
-        if (filter.Year.HasValue &&
-            (filter.Year.Value < 2000 ||
-             filter.Year.Value > 2100))
-        {
-            return BadRequest(new
-            {
-                message = "Invalid year."
-            });
-        }
-
-        if (filter.Role is not
-            ("user" or "zone" or "enterprise"))
-        {
-            return BadRequest(new
-            {
-                message = "Invalid development role."
-            });
-        }
-
-        var result = await service.ReadAsync(
-            feature, filter);
-
-        if (result == null)
-            return NotFound();
-
-        return Ok(result);
+        return Unauthorized();
     }
+
+    var account = await current.GetAsync(userId);
+
+    if (account == null)
+        return Unauthorized();
+
+    string actualRole = account.Role switch
+    {
+        "Enterprise" => "enterprise",
+
+        "ZoneAdmin" => "zone",
+
+        "Consumer" => "user",
+
+        _ => ""
+    };
+
+    if (actualRole == "")
+        return Forbid();
+
+    if (filter.Role != actualRole)
+        return Forbid();
+
+    string[] permittedFeatures = actualRole switch
+    {
+        "enterprise" =>
+        [
+            "dashboard",
+            "zones",
+            "zone-detail",
+            "meters",
+            "meter-detail",
+            "users",
+            "reports",
+            "alerts",
+            "audit-logs",
+            "settings",
+            "profile",
+            "notifications"
+        ],
+
+        "zone" =>
+        [
+            "dashboard",
+            "meters",
+            "meter-detail",
+            "customers",
+            "customer-detail",
+            "reports",
+            "alerts",
+            "settings",
+            "profile",
+            "notifications"
+        ],
+
+        "user" =>
+        [
+            "dashboard",
+            "bills",
+            "bill-detail",
+            "readings",
+            "meters",
+            "meter-detail",
+            "notifications",
+            "profile"
+        ],
+
+        _ => []
+    };
+
+    if (!permittedFeatures.Contains(feature))
+        return Forbid();
+
+    if (actualRole == "zone")
+    {
+        if (!account.ZoneId.HasValue)
+            return Forbid();
+
+        if (filter.ZoneId.HasValue &&
+            filter.ZoneId != account.ZoneId)
+        {
+            return Forbid();
+        }
+    }
+
+    if (actualRole == "user" &&
+        filter.ZoneId.HasValue &&
+        filter.ZoneId != account.ZoneId)
+    {
+        return Forbid();
+    }
+
+    if (filter.From.HasValue &&
+        filter.To.HasValue &&
+        filter.From > filter.To)
+    {
+        return BadRequest(new
+        {
+            message = "Invalid date range."
+        });
+    }
+
+    if (filter.Year.HasValue &&
+        (filter.Year < 2000 ||
+         filter.Year > 2100))
+    {
+        return BadRequest(new
+        {
+            message = "Invalid year."
+        });
+    }
+
+    // Replace client-supplied identity information
+    // with trusted database values.
+
+    filter = filter with
+    {
+        Role = actualRole,
+
+        AuthenticatedUserId = account.UserId,
+
+        AuthenticatedZoneId = account.ZoneId,
+
+        ZoneId = actualRole == "enterprise"
+            ? filter.ZoneId
+            : account.ZoneId
+    };
+
+    var result = await service.ReadAsync(
+        feature, filter);
+
+    if (result == null)
+        return NotFound();
+
+    return Ok(result);
+}
 }

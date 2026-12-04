@@ -2,17 +2,56 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MDMS.Application.DTOs;
 
-// Define the sign-in and password reset request payloads.
-public record LoginRequest(
-    [Required, EmailAddress] string Email,
-    [Required] string Password
+public class LoginRequest
+{
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = "";
+
+    [Required]
+    public string Password { get; set; } = "";
+}
+
+public record LoginResponse(
+    string Token,
+    int UserId,
+    string Name,
+    string Role,
+    int? ZoneId,
+    DateTime ExpiresAt
 );
 
-public record ForgotPasswordRequest(
-    [Required, EmailAddress] string Email
-);
+public class ForgotPasswordRequest
+{
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = "";
+}
 
-public record ResetPasswordRequest(
-    [Required] string Token,
-    [Required, MinLength(8)] string NewPassword
-);
+public class ResetPasswordRequest
+{
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = "";
+
+    [Required]
+    public string Token { get; set; } = "";
+
+    [Required]
+    [MinLength(8)]
+    public string Password { get; set; } = "";
+
+    [Required]
+    [Compare(nameof(Password))]
+    public string ConfirmPassword { get; set; } = "";
+}
+
+public class ChangePasswordRequest
+{
+    [Required]
+    public string CurrentPassword { get; set; } = "";
+
+    [Required]
+    [MinLength(8)]
+    public string NewPassword { get; set; } = "";
+}

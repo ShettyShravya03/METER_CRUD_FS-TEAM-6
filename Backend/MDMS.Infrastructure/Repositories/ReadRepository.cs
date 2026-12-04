@@ -49,32 +49,69 @@ var zones = await db.Zones
             .ToListAsync();
 
         // Use the first zone and its active consumer as the preview identities.
-        var zone = zones.FirstOrDefault();
+       if (!filter.AuthenticatedUserId.HasValue)
+    return null;
 
-var customer = users.FirstOrDefault(x =>
-    x.Role == "Consumer" &&
-    x.ZoneId == zone!.Id &&
+var signedInUser = users.FirstOrDefault(x =>
+    x.Id == filter.AuthenticatedUserId.Value &&
     x.Status == "Active");
 
-        if (customer == null || zone == null)
-            return null;
+if (signedInUser == null)
+    return null;
+
+var zone = zones.FirstOrDefault(x =>
+    x.Id == filter.AuthenticatedZoneId);
+
+// Enterprise dashboards do not have an assigned zone.
+// Keep a fallback only for existing display calculations.
+
+zone ??= zones.FirstOrDefault();
+
+if (zone == null)
+    return null;
+
+var customer = filter.Role == "user"
+    ? signedInUser
+    : users.FirstOrDefault(x =>
+        x.Role == "Consumer" &&
+        x.ZoneId == zone.Id &&
+        x.Status == "Active");
+
+if (filter.Role == "user" &&
+    customer?.Role != "Consumer")
+{
+    return null;
+}
+
+if (filter.Role == "zone" &&
+    signedInUser.ZoneId != zone.Id)
+{
+    return null;
+}
+
+// Compatibility with existing preview calculations.
+customer ??= signedInUser;
 
         // Scope meters to the preview consumer, zone admin, or enterprise filters.
         var meters = allMeters.Where(m =>
-            filter.Role == "user"
-                ? m.UserId == customer.Id
-                : filter.Role == "zone"
-                    ? m.ZoneId == zone.Id
-                    : !filter.ZoneId.HasValue ||
-                      m.ZoneId == filter.ZoneId)
-            .ToList();
+    filter.Role == "user"
+        ? m.UserId == signedInUser.Id
+
+        : filter.Role == "zone"
+            ? m.ZoneId == signedInUser.ZoneId
+
+            : !filter.ZoneId.HasValue ||
+              m.ZoneId == filter.ZoneId)
+    .ToList();
 
         var people = users.Where(u =>
     filter.Role == "zone"
-        ? u.ZoneId == zone.Id &&
+        ? u.ZoneId == signedInUser.ZoneId &&
           u.Role == "Consumer"
+
         : filter.Role == "user"
-            ? u.Id == customer.Id
+            ? u.Id == signedInUser.Id
+
             : !filter.ZoneId.HasValue ||
               u.ZoneId == filter.ZoneId)
     .ToList();
@@ -83,6 +120,27 @@ var customer = users.FirstOrDefault(x =>
             .Select(m => m.Id)
             .ToArray();
 
+        if (filter.MeterId.HasValue &&
+    !meterIds.Contains(filter.MeterId.Value))
+{
+    return null;
+}
+
+if (feature is "meter-detail" or "readings")
+{
+    if (filter.Id.HasValue &&
+        !meterIds.Contains(filter.Id.Value))
+    {
+        return null;
+    }
+}
+
+if (feature == "customer-detail" &&
+    filter.Id.HasValue &&
+    !people.Any(x => x.Id == filter.Id.Value))
+{
+    return null;
+}
         var rows = new List<RowDto>();
         var stats = new List<StatDto>();
         var charts = new List<SeriesDto>();
@@ -771,11 +829,14 @@ if (!filter.From.HasValue &&
 
             case "bill-detail":
 
-                var bill = bills.FirstOrDefault(
-                    b => b.Id == filter.Id);
+                var bill = await db.Bills
+    .AsNoTracking()
+    .FirstOrDefaultAsync(x =>
+        x.Id == filter.Id &&
+        x.UserId == signedInUser.Id);
 
-                if (bill == null)
-                    return null;
+if (bill == null)
+    return null;
 
                 stats.Add(new(
                     "Month",
@@ -829,9 +890,9 @@ if (!filter.From.HasValue &&
 
                 var notifications =
                     await db.Notifications
+                        
                         .AsNoTracking()
-                        .Where(x =>
-                            x.UserId == customer.Id)
+                        .Where(x => x.UserId == signedInUser.Id)
                         .OrderByDescending(
                             x => x.Timestamp)
                         .ToListAsync();
@@ -898,17 +959,7 @@ if (!filter.From.HasValue &&
 
             case "profile":
 
-                var profile = filter.Role switch
-                {
-                    "user" => customer,
-
-                    "zone" => users.FirstOrDefault(x =>
-                        x.Role == "ZoneAdmin" &&
-                        x.ZoneId == zone.Id),
-
-                    _ => users.FirstOrDefault(x =>
-                        x.Role == "Enterprise")
-                };
+                var profile = signedInUser;
 
                 if (profile == null)
                     return null;
