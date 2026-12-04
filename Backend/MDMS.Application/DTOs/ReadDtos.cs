@@ -34,4 +34,6 @@ public record ReadFilter(
     string? Severity = null,
     string? UserType = null,
     string? AuditUser = null,
-    int? Year = null);
+    int? Year = null,
+    int? AuthenticatedUserId = null,
+    int? AuthenticatedZoneId = null);

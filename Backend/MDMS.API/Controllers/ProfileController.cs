@@ -37,7 +37,7 @@ public class ProfileController(
             return NotFound();
 
         return Ok(new
-        {
+        {     
             user.Id,
             user.Name,
             user.Email,

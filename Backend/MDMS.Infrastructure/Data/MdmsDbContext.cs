@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MDMS.Domain.Entities;
 
 namespace MDMS.Infrastructure.Data;
 
-public class MdmsDbContext : DbContext
+public class MdmsDbContext: IdentityDbContext<ApplicationUser>
 {
     // Initialize the context with the configured EF Core options.
     public MdmsDbContext(
@@ -13,7 +14,7 @@ public class MdmsDbContext : DbContext
     }
 
     public DbSet<Zone> Zones => Set<Zone>();
-    public DbSet<User> Users => Set<User>();
+    public new DbSet<User> Users => Set<User>();
     public DbSet<Meter> Meters => Set<Meter>();
     public DbSet<Reading> Readings => Set<Reading>();
     public DbSet<Bill> Bills => Set<Bill>();
@@ -41,7 +42,18 @@ public class MdmsDbContext : DbContext
         ModelBuilder model)
     {
         base.OnModelCreating(model);
-
+        model.Entity<ApplicationUser>()
+            .HasOne(x => x.Profile)
+            .WithOne()
+            .HasForeignKey<ApplicationUser>(
+                x => x.ProfileId)
+            .OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Reading>()
+            .HasIndex(x => new
+            {
+                x.MeterId,
+                x.Date
+            });
         model.Entity<User>()
             .HasOne<Zone>()
             .WithMany()

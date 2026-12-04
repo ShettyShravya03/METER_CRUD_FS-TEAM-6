@@ -2,6 +2,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
+using System.Net;
 
 namespace MDMS.Web.Controllers;
 
@@ -12,31 +17,6 @@ public class PreviewController(
     [HttpGet("/")]
     public IActionResult Home()
         => Redirect("/login");
-
-    // Show the preview sign-in screen.
-    [HttpGet("/login")]
-    public IActionResult Login()
-        => Auth("Login");
-
-    // Show the password reset request form.
-    [HttpGet("/forgot-password")]
-    public IActionResult ForgotPassword()
-        => Auth("Forgot Password");
-
-    // Show the preview reset email confirmation.
-    [HttpGet("/check-email")]
-    public IActionResult CheckEmail()
-        => Auth("Check Your Email");
-
-    // Open the preview password reset form.
-    [HttpGet("/reset-password/{token}")]
-    public IActionResult ResetPassword(string token)
-        => Auth("Reset Password");
-
-    // Show the preview password reset result.
-    [HttpGet("/password-updated")]
-    public IActionResult PasswordUpdated()
-        => Auth("Password Updated");
 
     // Render the shared authentication screen for the current step.
     private IActionResult Auth(string title)
@@ -66,6 +46,7 @@ public class PreviewController(
         => View("Utility", "Access Denied");
 
     // Load the requested role and feature page with its data and lookup lists.
+    [Authorize]
     [HttpGet("/{role}/{feature}/{id:int?}")]
     public async Task<IActionResult> Page(
         string role,
@@ -84,6 +65,32 @@ public class PreviewController(
         int? year,
         CancellationToken cancellationToken)
     {
+        if (HttpContext.Session.GetString("MDMS.Jwt") == null)
+{
+    await HttpContext.SignOutAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme);
+
+    return Redirect("/login");
+}
+
+var authenticatedRole =
+    User.FindFirstValue(ClaimTypes.Role);
+
+var permittedRole = authenticatedRole switch
+{
+    "Enterprise" => "enterprise",
+
+    "ZoneAdmin" => "zone",
+
+    "Consumer" => "user",
+
+    _ => ""
+};
+
+if (role != permittedRole)
+{
+    return Redirect("/access-denied");
+}
         if (role is not ("user" or "zone" or "enterprise"))
             return NotFound();
 
@@ -240,6 +247,21 @@ if (feature == "zones" && id.HasValue)
         userData?.Rows ?? new();
 }
         }
+        catch (HttpRequestException ex)
+    when (ex.StatusCode == HttpStatusCode.Unauthorized)
+{
+    HttpContext.Session.Clear();
+
+    await HttpContext.SignOutAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme);
+
+    return Redirect("/login");
+}
+catch (HttpRequestException ex)
+    when (ex.StatusCode == HttpStatusCode.Forbidden)
+{
+    return Redirect("/access-denied");
+}
         catch (HttpRequestException ex)
             when (ex.StatusCode ==
                 System.Net.HttpStatusCode.NotFound)

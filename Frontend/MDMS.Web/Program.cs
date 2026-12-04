@@ -1,33 +1,83 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using MDMS.Web.Services.ApiClient;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
-// Configure the backend client used by the MVC preview pages.
-builder.Services.AddHttpClient<MdmsClient>(
-    client =>
-    {
-        client.BaseAddress = new Uri(
-            builder.Configuration[
-                "Backend:BaseUrl"]
-            ?? throw new InvalidOperationException(
-                "Backend URL is missing."));
+builder.Services.AddHttpContextAccessor();
 
-        client.Timeout = TimeSpan.FromSeconds(20);
+builder.Services.AddDistributedMemoryCache();
+
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+
+    options.Cookie.Name = "MDMS.Session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    options.Cookie.SecurePolicy =
+        CookieSecurePolicy.SameAsRequest;
+});
+
+builder.Services.AddAuthentication(
+    CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+
+        options.AccessDeniedPath = "/access-denied";
+
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+
+        options.SlidingExpiration = false;
+
+        options.Cookie.Name = "MDMS.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+
+        options.Cookie.SecurePolicy =
+            CookieSecurePolicy.SameAsRequest;
     });
+
+builder.Services.AddAuthorization();
+
+builder.Services.AddTransient<JwtHandler>();
+
+builder.Services.AddHttpClient<MdmsClient>(client =>
+{
+    client.BaseAddress = new Uri(
+        builder.Configuration["Backend:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "Backend URL is missing."));
+
+    client.Timeout = TimeSpan.FromSeconds(30);
+})
+.AddHttpMessageHandler<JwtHandler>();
 
 var app = builder.Build();
 
-// Render utility views for unhandled exceptions and HTTP errors.
 app.UseExceptionHandler("/error/500");
 
-app.UseStatusCodePagesWithReExecute(
-    "/error/{0}");
+app.UseStatusCodePagesWithReExecute("/error/{0}");
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
 
 app.UseStaticFiles();
 
 app.UseRouting();
+
+app.UseSession();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapControllers();
 
