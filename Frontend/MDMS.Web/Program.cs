@@ -1,29 +1,84 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using MDMS.Web.Services.ApiClient;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddDistributedMemoryCache();
+
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+
+    options.Cookie.Name = "MDMS.Session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    options.Cookie.SecurePolicy =
+        CookieSecurePolicy.SameAsRequest;
+});
+
+builder.Services.AddAuthentication(
+    CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+
+        options.AccessDeniedPath = "/access-denied";
+
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+
+        options.SlidingExpiration = false;
+
+        options.Cookie.Name = "MDMS.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+
+        options.Cookie.SecurePolicy =
+            CookieSecurePolicy.SameAsRequest;
+    });
+
+builder.Services.AddAuthorization();
+
+builder.Services.AddTransient<JwtHandler>();
+
+builder.Services.AddHttpClient<MdmsClient>(client =>
+{
+    client.BaseAddress = new Uri(
+        builder.Configuration["Backend:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "Backend URL is missing."));
+
+    client.Timeout = TimeSpan.FromSeconds(30);
+})
+.AddHttpMessageHandler<JwtHandler>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler("/error/500");
+
+app.UseStatusCodePagesWithReExecute("/error/{0}");
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
+app.UseStaticFiles();
+
 app.UseRouting();
+
+app.UseSession();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
+app.MapControllers();
 
 app.Run();

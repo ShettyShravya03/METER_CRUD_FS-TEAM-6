@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MDMS.Application.DTOs;
 
+// Define the thresholds and notification options configurable per zone.
 public record ZoneSettingsRequest(
     [Range(0, 1000000)]
     decimal HighConsumption,
@@ -23,6 +24,7 @@ public record ZoneSettingsRequest(
     int RetentionDays
 );
 
+// Define settings shared across zones.
 public record EnterpriseSettingsRequest(
     [Range(1, 3650)]
     int RetentionDays,

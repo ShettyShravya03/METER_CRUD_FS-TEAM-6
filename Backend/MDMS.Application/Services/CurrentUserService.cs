@@ -20,12 +20,14 @@ public class CurrentUserService
     public bool IsConsumer =>
         Role == "Consumer";
 
+    // Check whether the current role can access the zone.
     public bool CanAccessZone(int zoneId)
     {
         return IsEnterprise ||
             (IsZoneAdmin && ZoneId == zoneId);
     }
 
+    // Check whether the current role can access the meter by zone or owner.
     public bool CanAccessMeter(
         int zoneId,
         int ownerId)

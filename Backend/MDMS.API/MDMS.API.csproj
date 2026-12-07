@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -19,6 +20,17 @@
   <ItemGroup>
     <ProjectReference Include="..\MDMS.Application\MDMS.Application.csproj" />
     <ProjectReference Include="..\MDMS.Infrastructure\MDMS.Infrastructure.csproj" />
-  </ItemGroup>
-
+</ItemGroup>
+<ItemGroup>
+    <Compile Remove="Controllers/AnalyticsController.cs" />
+    <Compile Remove="Controllers/BillsController.cs" />
+    <Compile Remove="Controllers/MetersController.cs" />
+    <Compile Remove="Controllers/MonitoringController.cs" />
+    <Compile Remove="Controllers/ProfileController.cs" />
+    <Compile Remove="Controllers/ReadingsController.cs" />
+    <Compile Remove="Controllers/SettingsController.cs" />
+    <Compile Remove="Controllers/UsersController.cs" />
+    <Compile Remove="Controllers/ZonesController.cs" />
+    <Compile Remove="Controllers/WeatherForecastController.cs" />
+</ItemGroup>
 </Project>

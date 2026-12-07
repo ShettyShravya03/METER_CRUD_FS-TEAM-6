@@ -1,0 +1,43 @@
+@* Populate these fields from the selected row before opening the dialog. *@
+<dialog id="editDialog">
+
+    <h3>Edit Record</h3>
+
+    <form onsubmit="previewSubmit(event)">
+
+        <label for="editId">Record ID</label>
+
+        <input id="editId"
+               class="form-control mb-3"
+               readonly />
+
+        <label for="editName">Name / Meter Number *</label>
+
+        <input id="editName"
+               class="form-control mb-3"
+               required
+               maxlength="100" />
+
+        <label for="editStatus">Status</label>
+
+        <select id="editStatus"
+                class="form-select mb-3">
+
+            <option>Active</option>
+            <option>Deactivated</option>
+
+        </select>
+
+        <button class="btn btn-primary">
+            Validate Changes
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>

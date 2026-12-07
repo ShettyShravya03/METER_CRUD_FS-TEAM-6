@@ -1,0 +1,61 @@
+@* Render a single series and use a unique canvas ID for each card. *@
+@model SeriesModel
+
+@{
+    var chartId = "chart-" +
+        Guid.NewGuid().ToString("N");
+
+    var labels = System.Text.Json.JsonSerializer
+        .Serialize(Model.Labels);
+
+    var values = System.Text.Json.JsonSerializer
+        .Serialize(Model.Values);
+
+    var label = System.Text.Json.JsonSerializer
+        .Serialize(Model.Label);
+
+    var chartType = Model.Label.Contains("per meter")
+        ? "bar"
+        : "line";
+}
+
+<div class="panel">
+
+    <h4>@Model.Label</h4>
+
+    <div class="chart-frame"><canvas id="@chartId"></canvas></div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        if (typeof Chart === "undefined") return;
+
+        const chart = new Chart(
+            document.getElementById("@chartId"),
+            {
+                type: "@chartType",
+
+                data: {
+                    labels: @Html.Raw(labels),
+
+                    datasets: [{
+                        label: @Html.Raw(label),
+                        data: @Html.Raw(values),
+                        borderColor: ChartTheme.colors[0],
+                        backgroundColor: ChartTheme.colors[0],
+                        borderRadius: 5,
+                        tension: 0.3
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            }
+        );
+        ChartTheme.apply(chart);
+        chart.update("none");
+    });
+</script>

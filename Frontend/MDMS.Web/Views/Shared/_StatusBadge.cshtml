@@ -1,0 +1,6 @@
+@* Use the status text to select the badge style. *@
+@model string
+
+<span class="status-badge @Model.ToLowerInvariant()">
+    @Model
+</span>

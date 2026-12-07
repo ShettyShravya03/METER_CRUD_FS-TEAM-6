@@ -1,0 +1,176 @@
+@* Group profile details, password validation, and notification preferences into tabs. *@
+@model PageModel
+
+@{
+    var profile = Model.Data?.Rows.FirstOrDefault();
+
+    var emailEnabled =
+        Model.Data?.Stats.Any(s =>
+            s.Label == "Email notifications" &&
+            s.Value == "True") == true;
+
+    var smsEnabled =
+        Model.Data?.Stats.Any(s =>
+            s.Label == "SMS notifications" &&
+            s.Value == "True") == true;
+}
+
+<div class="profile-tabs">
+    <div class="panel mdms-tabs">
+
+        <button type="button"
+                class="active"
+                onclick="switchTab(this, 'profileTab')">
+            Profile
+        </button>
+
+        <button type="button"
+                onclick="switchTab(this, 'securityTab')">
+            Security
+        </button>
+
+        <button type="button"
+                onclick="switchTab(this, 'notificationsTab')">
+            Notifications
+        </button>
+
+    </div>
+
+    <div class="panel tab-content" id="profileTab">
+
+        <h3>Personal Information</h3>
+
+        <form onsubmit="previewSubmit(event)">
+
+            <label for="profileName">Name *</label>
+
+            <input id="profileName"
+                   class="form-control mb-3"
+                   value="@profile?.Fields.GetValueOrDefault("Name")"
+                   required
+                   minlength="2"
+                   maxlength="100" />
+
+            <label for="profileEmail">Email *</label>
+
+            <input id="profileEmail"
+                   type="email"
+                   class="form-control mb-3"
+                   value="@profile?.Fields.GetValueOrDefault("Email")"
+                   required />
+
+            <label for="profilePhone">Phone *</label>
+
+            <input id="profilePhone"
+                   type="tel"
+                   class="form-control mb-3"
+                   value="@profile?.Fields.GetValueOrDefault("Phone")"
+                   pattern="[0-9]{10}"
+                   title="Enter a 10-digit phone number"
+                   required />
+
+            <button class="btn btn-primary">
+                Save preview
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="panel tab-content"
+         id="securityTab" hidden>
+
+        <h3>Change Password</h3>
+
+        <form onsubmit="validatePassword(event)">
+
+            <label for="currentPassword">
+                Current password *
+            </label>
+
+            <input type="password"
+                   id="currentPassword"
+                   class="form-control mb-3"
+                   required />
+
+            <label for="profilePassword">
+                New password *
+            </label>
+
+            <input type="password"
+                   id="profilePassword"
+                   name="password"
+                   class="form-control mb-3"
+                   minlength="8"
+                   required />
+
+            <label for="profileConfirm">
+                Confirm password *
+            </label>
+
+            <input type="password"
+                   id="profileConfirm"
+                   name="confirmPassword"
+                   class="form-control mb-3"
+                   required />
+
+            <label class="mb-3">
+
+                <input type="checkbox"
+                       onchange="togglePassword('currentPassword'); togglePassword('profilePassword'); togglePassword('profileConfirm')" />
+
+                Show passwords
+
+            </label>
+
+            <p>Use at least 8 characters.</p>
+
+            <button class="btn btn-primary">
+                Validate password
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="panel tab-content"
+         id="notificationsTab" hidden>
+
+        <h3>Notification Preferences</h3>
+
+        <form onsubmit="previewSubmit(event)">
+
+            <div class="form-check form-switch mb-3">
+
+                <input type="checkbox"
+                       id="emailPreference"
+                       class="form-check-input"
+                       checked="@emailEnabled" />
+
+                <label for="emailPreference">
+                    Email notifications
+                </label>
+
+            </div>
+
+            <div class="form-check form-switch mb-3">
+
+                <input type="checkbox"
+                       id="smsPreference"
+                       class="form-check-input"
+                       checked="@smsEnabled" />
+
+                <label for="smsPreference">
+                    SMS notifications
+                </label>
+
+            </div>
+
+            <button class="btn btn-primary">
+                Save preview
+            </button>
+
+        </form>
+
+    </div>
+</div>

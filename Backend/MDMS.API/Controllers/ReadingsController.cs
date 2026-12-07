@@ -12,6 +12,7 @@ public class ReadingsController(
     CurrentUserService current)
     : ControllerBase
 {
+    // List meter readings within the caller's scope and requested date range.
     [HttpGet]
     public async Task<IActionResult> GetReadings(
         int? userId,
@@ -22,6 +23,7 @@ public class ReadingsController(
         int page = 1,
         int pageSize = 10)
     {
+        // Use the caller's assigned zone or user ID to limit the requested scope.
         if (current.IsZoneAdmin)
         {
             zoneId = current.ZoneId;
@@ -69,12 +71,14 @@ public class ReadingsController(
         if (from.HasValue)
             query = query.Where(x => x.Date >= from.Value.Date);
 
+        // Include the full end date using the following midnight as the upper bound.
         if (to.HasValue)
             query = query.Where(
                 x => x.Date < to.Value.Date.AddDays(1));
 
         var total = await query.CountAsync();
 
+        // Sort by reading date and ID to keep pagination stable when timestamps match.
         var items = await query
             .OrderByDescending(x => x.Date)
             .ThenBy(x => x.Id)

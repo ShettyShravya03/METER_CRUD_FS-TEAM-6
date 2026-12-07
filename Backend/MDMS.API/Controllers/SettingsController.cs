@@ -19,6 +19,7 @@ public class SettingsController(
 {
     // GET ZONE SETTINGS
 
+    // Return the settings for the specified zone.
     [HttpGet("zone")]
     public async Task<IActionResult> GetZoneSettings(
         int zoneId = 1)
@@ -26,9 +27,12 @@ public class SettingsController(
         /*
         if (current.ZoneId == null)
             return Forbid();
+
+        zoneId = current.ZoneId.Value;
         */
 
-        var settings = await db.Settings
+        var settings = await db.ZoneSettings
+            .AsNoTracking()
             .FirstOrDefaultAsync(
                 s => s.ZoneId == zoneId);
 
@@ -41,9 +45,10 @@ public class SettingsController(
         return Ok(settings);
     }
 
-    // UPDATE ZONE SETTINGS
+    // UPDATE ZONE SETTINGS - PHASE 2
 
     /*
+    // Validate and save settings for the assigned zone.
     [HttpPut("zone")]
     public async Task<IActionResult> UpdateZoneSettings(
         ZoneSettingsRequest request)
@@ -61,7 +66,7 @@ public class SettingsController(
             });
         }
 
-        var settings = await db.Settings
+        var settings = await db.ZoneSettings
             .FirstOrDefaultAsync(
                 s => s.ZoneId == current.ZoneId);
 
@@ -86,9 +91,6 @@ public class SettingsController(
         settings.SmsEnabled =
             request.SmsEnabled;
 
-        settings.RetentionDays =
-            request.RetentionDays;
-
         audit.Add(
             "Update",
             $"Zone Settings: {current.ZoneId}");
@@ -105,12 +107,13 @@ public class SettingsController(
 
     // GET ENTERPRISE SETTINGS
 
+    // Return the system-wide settings.
     [HttpGet("enterprise")]
     public async Task<IActionResult> GetEnterpriseSettings()
     {
-        var settings = await db.Settings
-            .FirstOrDefaultAsync(
-                s => s.ZoneId == null);
+        var settings = await db.EnterpriseSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync();
 
         if (settings == null)
             return NotFound(new
@@ -121,16 +124,16 @@ public class SettingsController(
         return Ok(settings);
     }
 
-    // UPDATE ENTERPRISE SETTINGS
+    // UPDATE ENTERPRISE SETTINGS - PHASE 2
 
     /*
+    // Validate and save enterprise-wide settings.
     [HttpPut("enterprise")]
     public async Task<IActionResult> UpdateEnterpriseSettings(
         EnterpriseSettingsRequest request)
     {
-        var settings = await db.Settings
-            .FirstOrDefaultAsync(
-                s => s.ZoneId == null);
+        var settings = await db.EnterpriseSettings
+            .FirstOrDefaultAsync();
 
         if (settings == null)
             return NotFound();

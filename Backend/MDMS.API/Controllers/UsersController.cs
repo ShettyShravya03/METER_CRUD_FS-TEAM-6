@@ -23,6 +23,7 @@ public class UsersController(
     )
     : ControllerBase
 {
+    // List users matching the zone, role, and search filters.
     [HttpGet]
     public async Task<IActionResult> GetUsers(
         int? zoneId, string? role, string? search)
@@ -66,6 +67,7 @@ public class UsersController(
         }).ToListAsync());
     }
 
+    // Return the selected user and their meter count.
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetUser(int id)
     {
@@ -98,6 +100,7 @@ public class UsersController(
     }
 
     /*
+    // Validate the request and provision the customer account.
     [HttpPost]
     public async Task<IActionResult> CreateCustomer(
         CustomerRequest request)
@@ -192,6 +195,7 @@ public class UsersController(
         });
     }
 
+    // Validate and save changes to the selected customer.
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateUser(
         int id,
@@ -244,6 +248,7 @@ public class UsersController(
         return Ok(user);
     }
 
+    // Apply the requested status change and enforce related meter rules.
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateUserStatus(
         int id,

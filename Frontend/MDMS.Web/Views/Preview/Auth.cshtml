@@ -1,0 +1,249 @@
+@model string
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <title>@Model - MDMS</title>
+
+    <script>
+        document.documentElement.dataset.theme =
+            localStorage.getItem("mdms-theme") || "light";
+    </script>
+
+    <link rel="stylesheet"
+          href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="/css/site.css" />
+
+</head>
+
+<body class="auth-body">
+
+<div class="auth-card">
+
+    <div class="brand">
+        <span class="brand-mark"></span>
+        MDMS
+    </div>
+
+    <h1>
+        @(Model == "Login" ? "Sign in" : Model)
+    </h1>
+
+    @if (ViewData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @ViewData["Error"]
+        </div>
+    }
+
+    @if (Model == "Login")
+    {
+        <form method="post" action="/login">
+
+            @Html.AntiForgeryToken()
+
+            <label for="loginEmail">Email</label>
+
+            <input type="email"
+                   name="Email"
+                   id="loginEmail"
+                   autocomplete="username"
+                   class="form-control mb-3"
+                   required />
+
+            <label for="loginPassword">
+                Password
+            </label>
+
+            <input type="password"
+                   name="Password"
+                   id="loginPassword"
+                   autocomplete="current-password"
+                   class="form-control mb-2"
+                   required />
+
+            <label class="mb-3">
+                <input type="checkbox"
+                       onchange="togglePassword('loginPassword')" />
+
+                Show password
+            </label>
+
+            <div class="mb-3">
+                <label>
+                    <input type="checkbox"
+                           name="RememberMe"
+                           value="true" />
+
+                    Remember me
+                </label>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary w-100">
+                Sign in
+            </button>
+
+        </form>
+
+        <a href="/forgot-password">
+            Forgot password?
+        </a>
+    }
+
+    else if (Model == "Forgot Password")
+    {
+        <p>
+            Enter your registered email address.
+        </p>
+
+        <form method="post"
+              action="/forgot-password">
+
+            @Html.AntiForgeryToken()
+
+            <label>Email</label>
+
+            <input type="email"
+                   name="Email"
+                   class="form-control mb-3"
+                   required />
+
+            <button type="submit"
+                    class="btn btn-primary w-100">
+                Send reset link
+            </button>
+
+        </form>
+
+        <a href="/login">Back to login</a>
+    }
+
+    else if (Model == "Check Your Email")
+    {
+        <p>
+            If an active account exists for the
+            supplied email, a reset link will be sent.
+        </p>
+
+        <p>
+            Check your inbox and spam folder.
+        </p>
+
+        <a href="/forgot-password"
+           class="btn btn-outline-primary w-100 mb-2">
+            Request another link
+        </a>
+
+        <a href="/login">Back to login</a>
+    }
+
+    else if (Model == "Reset Password")
+    {
+        <form method="post"
+              action="/reset-password">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   name="Token"
+                   value="@ViewData["Token"]" />
+
+            <input type="hidden"
+                   name="Email"
+                   value="@ViewData["Email"]" />
+
+            <label>New password</label>
+
+            <input type="password"
+                   name="Password"
+                   id="newPassword"
+                   minlength="8"
+                   autocomplete="new-password"
+                   class="form-control mb-3"
+                   required />
+
+            <label>Confirm password</label>
+
+            <input type="password"
+                   name="ConfirmPassword"
+                   id="confirmPassword"
+                   minlength="8"
+                   autocomplete="new-password"
+                   class="form-control mb-3"
+                   required />
+
+            <p class="small">
+                Use at least 8 characters, including
+                uppercase, lowercase, a number
+                and a special character.
+            </p>
+
+            <button type="submit"
+                    class="btn btn-primary w-100">
+                Reset password
+            </button>
+
+        </form>
+    }
+
+    else if (Model == "Password Updated")
+    {
+        <div class="alert alert-success">
+            Your password has been updated successfully.
+        </div>
+
+        <a href="/login"
+           class="btn btn-primary w-100">
+            Sign in
+        </a>
+    }
+
+</div>
+
+<script src="/js/site.js"></script>
+
+<script>
+    document.querySelectorAll("form").forEach(form => {
+        form.addEventListener("submit", event => {
+
+            if (form.action.endsWith("/reset-password")) {
+
+                const password =
+                    document.getElementById("newPassword").value;
+
+                const confirmation =
+                    document.getElementById("confirmPassword").value;
+
+                if (password !== confirmation) {
+                    event.preventDefault();
+                    alert("Passwords do not match.");
+                    return;
+                }
+            }
+
+            const button =
+                form.querySelector('button[type="submit"]');
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Please wait...";
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

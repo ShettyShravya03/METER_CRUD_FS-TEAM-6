@@ -1,0 +1,111 @@
+@* Serialize the preview series for Chart.js and choose a chart type for the feature. *@
+@model PageModel
+
+@{
+    var charts = Model.Data?.Charts
+        ?? new List<SeriesModel>();
+
+    var chartId = "chart-" +
+        Guid.NewGuid().ToString("N");
+
+    var type = Model.Feature == "users"
+        ? "doughnut"
+        : Model.Role == "enterprise"
+            ? "bar"
+            : "line";
+
+    var labels = charts.FirstOrDefault()?.Labels
+        ?? Array.Empty<string>();
+
+    var datasets = charts.Select(c => new
+    {
+        label = c.Label,
+        data = c.Values
+    });
+
+    var labelJson =
+        System.Text.Json.JsonSerializer.Serialize(labels);
+
+    var dataJson =
+        System.Text.Json.JsonSerializer.Serialize(datasets);
+}
+
+<div class="panel analytics-panel">
+    <div class="analytics-heading">
+        <h4>@(Model.Feature == "users" ? "User Status Distribution" : "Consumption Overview")</h4>
+        @if (Model.Feature == "dashboard" && Model.Role != "enterprise")
+        {
+            <partial name="_AdvancedFilters" model="Model" />
+        }
+    </div>
+
+    @if (charts.Count == 0)
+    {
+        <p>No chart data available.</p>
+    }
+    else
+    {
+        <div class="chart-frame">
+            <canvas id="@chartId"></canvas>
+        </div>
+    }
+
+</div>
+
+@if (charts.Count > 0)
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof Chart === "undefined")
+                return;
+
+            const colors = ChartTheme.colors;
+
+            const type = "@type";
+
+            const datasets = @Html.Raw(dataJson);
+
+            datasets.forEach((dataset, index) => {
+                dataset.borderColor =
+                    colors[index % colors.length];
+
+                dataset.backgroundColor =
+                    type === "doughnut"
+                        ? ["#219c94", "#cd7387"]
+                        : colors[index % colors.length];
+
+                dataset.tension = 0.3;
+                dataset.borderWidth = type === "line" ? 2.5 : 0;
+                dataset.pointRadius = dataset.data.length > 20 ? 0 : 3;
+                dataset.borderRadius = type === "bar" ? 5 : 0;
+            });
+
+            const chart = new Chart(
+                document.getElementById("@chartId"),
+                {
+                    type: type,
+
+                    data: {
+                        labels: @Html.Raw(labelJson),
+                        datasets: datasets
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: "bottom",
+                                labels: { usePointStyle: true, padding: 16 }
+                            }
+                        }
+                    }
+                }
+            );
+            ChartTheme.apply(chart);
+            chart.update("none");
+        });
+    </script>
+}
