@@ -59,7 +59,7 @@ public class EmailService(
             username,
             password);
 
-        await client.SendAsync(message);
+        await client.SendAsync(new SmtpSendRequest(message));
 
         await client.DisconnectAsync(true);
     }

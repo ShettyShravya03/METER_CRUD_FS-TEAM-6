@@ -191,8 +191,21 @@ options.Events = new JwtBearerEvents
             if (!activeZone)
             {
                 context.Fail("Assigned zone is inactive.");
+                return;
             }
         }
+
+        // Identity comes from the validated token + trusted DB record,
+        // never from client-supplied IDs, headers or request bodies.
+        var current = context.HttpContext.RequestServices
+            .GetRequiredService<CurrentUserService>();
+
+        current.IsAuthenticated = true;
+        current.UserId = profile.Id;
+        current.Role = profile.Role;
+        current.ZoneId = profile.ZoneId;
+        current.Name = profile.Name;
+        current.Email = profile.Email;
     }
 };
 
@@ -225,6 +238,9 @@ builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
 });
+builder.Services.AddScoped<CurrentUserService>();
+builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<AccountSetupService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<

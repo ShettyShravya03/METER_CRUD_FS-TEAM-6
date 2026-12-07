@@ -1,50 +1,42 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-// Phase 2
-// using Microsoft.AspNetCore.Authorization;
-// using Microsoft.AspNetCore.Identity;
-
-using MDMS.Infrastructure.Data;
+using MDMS.Application.DTOs;
+using MDMS.Application.Services;
 using MDMS.Domain.Entities;
-
-// Phase 2
-// using MDMS.Application.DTOs;
-// using MDMS.Application.Services;
+using MDMS.Infrastructure.Data;
+using MDMS.Infrastructure.Services;
 
 namespace MDMS.API.Controllers;
 
 [ApiController]
 [Route("api/zones")]
 public class ZonesController(
-    MdmsDbContext db
-    // CurrentUserService current,
-    // IPasswordHasher<User> passwordHasher,
-    // EmailService emailService,
-    // AuditService audit,
-    // ILogger<ZonesController> logger
-    )
+    MdmsDbContext db,
+    CurrentUserService current,
+    AccountSetupService accounts,
+    AuditService audit)
     : ControllerBase
 {
-    // GET ALL ZONES
-
     // List zones with their assigned admins and meter counts.
+    // Enterprise sees every zone; a Zone Admin sees only their own.
     [HttpGet]
     public async Task<IActionResult> GetZones()
     {
-        var query = db.Zones.AsQueryable();
+        var query = db.Zones.AsNoTracking().AsQueryable();
 
-        // Phase 2: Role-based access restriction
-        /*
         if (current.IsZoneAdmin)
         {
             if (current.ZoneId == null)
                 return Forbid();
 
-            query = query.Where(
-                z => z.Id == current.ZoneId);
+            query = query.Where(z => z.Id == current.ZoneId);
         }
-        */
+        else if (!current.IsEnterprise)
+        {
+            return Forbid();
+        }
 
         var zones = await query.Select(z => new
         {
@@ -68,37 +60,29 @@ public class ZonesController(
             TotalUsers = db.Users.Count(
                 u => u.ZoneId == z.Id &&
                      u.Role == "Consumer")
-
         }).ToListAsync();
 
         return Ok(zones);
     }
 
-    // GET SINGLE ZONE
-
-    // Return one zone by ID.
+    // Return one zone by ID, if the caller may access it.
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetZone(int id)
     {
-        // Phase 2: Authorization
-        /*
         if (!current.CanAccessZone(id))
             return Forbid();
-        */
 
-        var zone = await db.Zones.FindAsync(id);
+        var zone = await db.Zones
+            .AsNoTracking()
+            .FirstOrDefaultAsync(z => z.Id == id);
 
-        if (zone == null)
-            return NotFound();
-
-        return Ok(zone);
+        return zone == null ? NotFound() : Ok(zone);
     }
 
-    // PHASE 2: CREATE ZONE AND ZONE ADMIN
-
-    /*
-    // Create the zone and its administrator in a single transaction.
+    // Create the zone, its settings and its admin in one transaction.
+    // The admin receives a setup link; no password is generated or emailed.
     [HttpPost]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> CreateZone(
         CreateZoneRequest request)
     {
@@ -117,16 +101,13 @@ public class ZonesController(
             });
         }
 
-        if (await db.Users.AnyAsync(
-            u => u.Email == email))
+        if (await db.Users.AnyAsync(u => u.Email == email))
         {
             return Conflict(new
             {
                 message = "Admin email already exists."
             });
         }
-
-        var password = PasswordGenerator.Generate();
 
         await using var transaction =
             await db.Database.BeginTransactionAsync();
@@ -145,6 +126,7 @@ public class ZonesController(
 
         db.Zones.Add(zone);
 
+        // Save first so the zone has an ID for the admin and settings.
         await db.SaveChangesAsync();
 
         var admin = new User
@@ -156,19 +138,13 @@ public class ZonesController(
             ZoneId = zone.Id,
             Status = "Active",
             CreatedAt = DateTime.UtcNow,
-            SecurityStamp = Guid.NewGuid().ToString(),
             EmailEnabled = true,
             SmsEnabled = true
         };
 
-        admin.PasswordHash =
-            passwordHasher.HashPassword(
-                admin,
-                password);
-
         db.Users.Add(admin);
 
-        var settings = new Setting
+        db.ZoneSettings.Add(new ZoneSetting
         {
             ZoneId = zone.Id,
             HighConsumption = 100,
@@ -176,42 +152,30 @@ public class ZonesController(
             AbnormalFrequency = 10,
             InactiveDuration = 24,
             EmailEnabled = true,
-            SmsEnabled = true,
-            RetentionDays = 365
-        };
-
-        db.Settings.Add(settings);
-
-        audit.Add(
-            "Create",
-            $"Zone: {zone.Name}");
-
-        audit.Add(
-            "Create",
-            $"Zone Admin: {admin.Email}");
+            SmsEnabled = true
+        });
 
         await db.SaveChangesAsync();
 
-        await transaction.CommitAsync();
-
-        bool emailSent = true;
-
         try
         {
-            await emailService.SendCredentialsAsync(
-                admin.Email,
-                admin.Name,
-                password);
+            await accounts.CreateAccountAsync(admin);
         }
-        catch (Exception ex)
+        catch (InvalidOperationException ex)
         {
-            emailSent = false;
+            await transaction.RollbackAsync();
 
-            logger.LogError(
-                ex,
-                "Credentials email failed for admin {UserId}",
-                admin.Id);
+            return BadRequest(new { message = ex.Message });
         }
+
+        audit.Add("Create", $"Zone: {zone.Name}");
+        audit.Add("Create", $"Zone Admin: {admin.Email}");
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        // Email is sent after commit so a mail failure never undoes the data.
+        bool emailSent = await accounts.SendSetupEmailAsync(admin);
 
         return Ok(new
         {
@@ -221,17 +185,14 @@ public class ZonesController(
             emailSent,
 
             message = emailSent
-                ? "Zone created and admin credentials sent."
-                : "Zone created, but email failed. The admin can use forgot password."
+                ? "Zone created and setup link sent to the admin."
+                : "Zone created, but the email failed. The admin can use Forgot Password."
         });
     }
-    */
 
-    // PHASE 2: UPDATE ZONE
-
-    /*
     // Validate and save changes to the zone details.
     [HttpPut("{id:int}")]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> UpdateZone(
         int id,
         UpdateZoneRequest request)
@@ -256,43 +217,34 @@ public class ZonesController(
         zone.Name = name;
         zone.Location = request.Location.Trim();
         zone.Pincode = request.Pincode.Trim();
-        zone.Description =
-            request.Description?.Trim() ?? "";
-
+        zone.Description = request.Description?.Trim() ?? "";
         zone.Latitude = request.Latitude;
         zone.Longitude = request.Longitude;
 
-        audit.Add(
-            "Update",
-            $"Zone: {zone.Name}");
+        audit.Add("Update", $"Zone: {zone.Name}");
 
         await db.SaveChangesAsync();
 
         return Ok(zone);
     }
-    */
-
-    // GET DEACTIVATION IMPACT
-    // Read-only endpoint, so it can remain active.
 
     // Count the users and meters affected by deactivating a zone.
     [HttpGet("{id:int}/impact")]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> GetZoneImpact(int id)
     {
-        var zone = await db.Zones.FindAsync(id);
+        var zone = await db.Zones
+            .AsNoTracking()
+            .FirstOrDefaultAsync(z => z.Id == id);
 
         if (zone == null)
             return NotFound();
 
-        var affectedMeters =
-            await db.Meters.CountAsync(m =>
-                m.ZoneId == id &&
-                m.Status == "Active");
+        var affectedMeters = await db.Meters.CountAsync(m =>
+            m.ZoneId == id && m.Status == "Active");
 
-        var affectedUsers =
-            await db.Users.CountAsync(u =>
-                u.ZoneId == id &&
-                u.Status == "Active");
+        var affectedUsers = await db.Users.CountAsync(u =>
+            u.ZoneId == id && u.Status == "Active");
 
         return Ok(new
         {
@@ -303,11 +255,10 @@ public class ZonesController(
         });
     }
 
-    // PHASE 2: ACTIVATE OR DEACTIVATE ZONE
-
-    /*
-    // Apply a status change to the zone and affected records.
+    // Activate or deactivate a zone. Deactivating also deactivates the
+    // zone's active meters and users, all in one transaction.
     [HttpPatch("{id:int}/status")]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> UpdateZoneStatus(
         int id,
         StatusRequest request)
@@ -320,19 +271,21 @@ public class ZonesController(
         if (request.Status != "Active" &&
             request.Status != "Deactivated")
         {
-            return BadRequest(new
-            {
-                message = "Invalid status."
-            });
+            return BadRequest(new { message = "Invalid status." });
         }
 
         if (zone.Status == request.Status)
         {
             return Ok(new
             {
-                message = "Zone status is unchanged."
+                message = "Zone status is unchanged.",
+                affectedMeters = 0,
+                affectedUsers = 0
             });
         }
+
+        await using var transaction =
+            await db.Database.BeginTransactionAsync();
 
         zone.Status = request.Status;
 
@@ -342,49 +295,35 @@ public class ZonesController(
         if (request.Status == "Deactivated")
         {
             var meters = await db.Meters
-                .Where(m =>
-                    m.ZoneId == id &&
-                    m.Status == "Active")
+                .Where(m => m.ZoneId == id && m.Status == "Active")
                 .ToListAsync();
 
             foreach (var meter in meters)
-            {
                 meter.Status = "Deactivated";
-            }
 
             affectedMeters = meters.Count;
 
             var users = await db.Users
-                .Where(u =>
-                    u.ZoneId == id &&
-                    u.Status == "Active")
+                .Where(u => u.ZoneId == id && u.Status == "Active")
                 .ToListAsync();
 
             foreach (var user in users)
             {
                 user.Status = "Deactivated";
+                user.DeactivatedAt = DateTime.UtcNow;
 
-                user.DeactivatedAt =
-                    DateTime.UtcNow;
-
-                user.SecurityStamp =
-                    Guid.NewGuid().ToString();
-
-                audit.Add(
-                    "Deactivate",
-                    $"User: {user.Email}");
+                audit.Add("Deactivate", $"User: {user.Email}");
             }
 
             affectedUsers = users.Count;
         }
 
         audit.Add(
-            request.Status == "Active"
-                ? "Activate"
-                : "Deactivate",
+            request.Status == "Active" ? "Activate" : "Deactivate",
             $"Zone: {zone.Name}");
 
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return Ok(new
         {
@@ -393,5 +332,4 @@ public class ZonesController(
             affectedUsers
         });
     }
-    */
 }
