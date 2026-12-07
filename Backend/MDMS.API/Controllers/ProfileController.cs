@@ -1,43 +1,38 @@
 using Microsoft.AspNetCore.Mvc;
-using MDMS.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
-// using Microsoft.AspNetCore.Authorization;
-// using Microsoft.AspNetCore.Identity;
-// using Microsoft.EntityFrameworkCore;
-// using MDMS.Domain.Entities;
-// using MDMS.Application.DTOs;
-// using MDMS.Application.Services;
+using MDMS.Application.DTOs;
+using MDMS.Application.Interfaces;
+using MDMS.Application.Services;
+using MDMS.Infrastructure.Data;
+using MDMS.Infrastructure.Services;
 
 namespace MDMS.API.Controllers;
 
+// Every action works on the authenticated caller only. The target user is
+// taken from the validated token, never from a route or query value.
 [ApiController]
 [Route("api/profile")]
 public class ProfileController(
-    MdmsDbContext db
-    // , CurrentUserService current
-    // , IPasswordHasher<User> passwordHasher
-    // , AuditService audit
-    )
+    MdmsDbContext db,
+    CurrentUserService current,
+    IAuthService auth,
+    AuditService audit)
     : ControllerBase
 {
-    // GET PROFILE
-
-    // Return the profile and notification preferences for the selected user.
+    // Return the caller's profile and notification preferences.
     [HttpGet]
-    public async Task<IActionResult> GetProfile(
-        int userId = 3)
+    public async Task<IActionResult> GetProfile()
     {
-        // var user = await db.Users
-        //     .FindAsync(current.UserId);
-
         var user = await db.Users
-            .FindAsync(userId);
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == current.UserId);
 
         if (user == null)
             return NotFound();
 
         return Ok(new
-        {     
+        {
             user.Id,
             user.Name,
             user.Email,
@@ -51,37 +46,28 @@ public class ProfileController(
         });
     }
 
-    // UPDATE PERSONAL DETAILS
-
-    /*
-    // Validate and update the current profile details.
+    // Update the caller's own name and phone (email and role are not editable here).
     [HttpPut]
     public async Task<IActionResult> UpdateProfile(
         UpdateProfileRequest request)
     {
-        var user = await db.Users
-            .FindAsync(current.UserId);
+        var user = await db.Users.FindAsync(current.UserId);
 
         if (user == null)
             return NotFound();
 
         user.Name = request.Name.Trim();
-
         user.Phone = request.Phone.Trim();
 
-        if (user.Role == "ZoneAdmin" &&
-            user.ZoneId.HasValue)
+        if (user.Role == "ZoneAdmin" && user.ZoneId.HasValue)
         {
-            var zone = await db.Zones
-                .FindAsync(user.ZoneId.Value);
+            var zone = await db.Zones.FindAsync(user.ZoneId.Value);
 
             if (zone != null)
                 zone.Admin = user.Name;
         }
 
-        audit.Add(
-            "Update",
-            $"Profile: {user.Email}");
+        audit.Add("Update", $"Profile: {user.Email}");
 
         await db.SaveChangesAsync();
 
@@ -92,116 +78,64 @@ public class ProfileController(
             user.Phone
         });
     }
-    */
 
-    // CHANGE PASSWORD
-
-    /*
-    // Verify the current password before replacing it.
+    // Change the caller's password. Identity verifies the current password
+    // and enforces the password policy.
     [HttpPut("password")]
     public async Task<IActionResult> ChangePassword(
         ChangePasswordRequest request)
     {
-        var user = await db.Users
-            .FindAsync(current.UserId);
-
-        if (user == null)
-            return NotFound();
-
-        var result =
-            passwordHasher.VerifyHashedPassword(
-                user,
-                user.PasswordHash,
-                request.CurrentPassword);
-
-        if (result ==
-            PasswordVerificationResult.Failed)
+        if (request.CurrentPassword == request.NewPassword)
         {
             return BadRequest(new
             {
-                message =
-                    "Current password is incorrect."
+                message = "New password must be different."
             });
         }
 
-        if (request.CurrentPassword ==
-            request.NewPassword)
+        var errors = await auth.ChangePasswordAsync(
+            current.UserId, request);
+
+        if (errors.Length > 0)
         {
             return BadRequest(new
             {
-                message =
-                    "New password must be different."
+                message = string.Join(" ", errors)
             });
         }
 
-        user.PasswordHash =
-            passwordHasher.HashPassword(
-                user,
-                request.NewPassword);
-
-        user.SecurityStamp =
-            Guid.NewGuid().ToString();
-
-        var resetTokens =
-            await db.PasswordResetTokens
-                .Where(t =>
-                    t.UserId == user.Id &&
-                    !t.Used)
-                .ToListAsync();
-
-        foreach (var token in resetTokens)
-        {
-            token.Used = true;
-        }
-
-        audit.Add(
-            "Update",
-            $"Password changed: {user.Email}");
+        audit.Add("Update", $"Password changed: {current.Email}");
 
         await db.SaveChangesAsync();
 
         return Ok(new
         {
-            message =
-                "Password changed successfully. Please log in again."
+            message = "Password changed successfully."
         });
     }
-    */
 
-    // UPDATE NOTIFICATION PREFERENCES
-
-    /*
-    // Update the current user's notification preferences.
+    // Update the caller's notification preferences.
     [HttpPut("notifications")]
-    public async Task<IActionResult>
-        UpdateNotificationPreferences(
-            NotificationPreferencesRequest request)
+    public async Task<IActionResult> UpdateNotificationPreferences(
+        NotificationPreferencesRequest request)
     {
-        var user = await db.Users
-            .FindAsync(current.UserId);
+        var user = await db.Users.FindAsync(current.UserId);
 
         if (user == null)
             return NotFound();
 
-        user.EmailEnabled =
-            request.EmailEnabled;
+        user.EmailEnabled = request.EmailEnabled;
+        user.SmsEnabled = request.SmsEnabled;
 
-        user.SmsEnabled =
-            request.SmsEnabled;
-
-        audit.Add(
-            "Update",
-            $"Notification Preferences: {user.Email}");
+        audit.Add("Update", $"Notification Preferences: {user.Email}");
 
         await db.SaveChangesAsync();
 
         return Ok(new
         {
-            message =
-                "Notification preferences saved.",
+            message = "Notification preferences saved.",
             user.EmailEnabled,
             user.SmsEnabled
         });
     }
-    */
 }

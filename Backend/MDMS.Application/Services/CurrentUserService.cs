@@ -2,23 +2,26 @@ namespace MDMS.Application.Services;
 
 public class CurrentUserService
 {
-    // Temporary development preview values
-    public int UserId { get; set; } = 3;
+    public bool IsAuthenticated { get; set; }
 
-    public string Role { get; set; } = "Consumer";
+    public int UserId { get; set; }
 
-    public int? ZoneId { get; set; } = 1;
+    public string Role { get; set; } = "";
 
-    public string Name { get; set; } = "Demo Customer";
+    public int? ZoneId { get; set; }
+
+    public string Name { get; set; } = "";
+
+    public string Email { get; set; } = "";
 
     public bool IsEnterprise =>
-        Role == "Enterprise";
+        IsAuthenticated && Role == "Enterprise";
 
     public bool IsZoneAdmin =>
-        Role == "ZoneAdmin";
+        IsAuthenticated && Role == "ZoneAdmin";
 
     public bool IsConsumer =>
-        Role == "Consumer";
+        IsAuthenticated && Role == "Consumer";
 
     // Check whether the current role can access the zone.
     public bool CanAccessZone(int zoneId)
