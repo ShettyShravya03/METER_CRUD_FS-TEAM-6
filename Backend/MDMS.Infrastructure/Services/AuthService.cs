@@ -1,3 +1,4 @@
+
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -24,6 +25,7 @@ public class AuthService(
     ILogger<AuthService> logger)
     : IAuthService
 {
+    // LOGIN
     public async Task<LoginResponse?> LoginAsync(
         LoginRequest request)
     {
@@ -111,6 +113,7 @@ public class AuthService(
             expiry);
     }
 
+    // FORGOT PASSWORD
     public async Task ForgotPasswordAsync(
         ForgotPasswordRequest request)
     {
@@ -118,17 +121,28 @@ public class AuthService(
             request.Email.Trim());
 
         if (account == null)
+        {
+            logger.LogWarning(
+                "Forgot password: account not found.");
             return;
+        }
 
         var active = await db.Users.AnyAsync(
             x => x.Id == account.ProfileId &&
                  x.Status == "Active");
 
         if (!active)
+        {
+            logger.LogWarning(
+                "Forgot password: account profile is inactive.");
             return;
+        }
 
-        var token = await users
-            .GeneratePasswordResetTokenAsync(account);
+        logger.LogInformation(
+            "Forgot password: active account found. Generating reset token.");
+
+        var token = await users.GeneratePasswordResetTokenAsync(
+            account);
 
         var encodedToken = WebEncoders.Base64UrlEncode(
             Encoding.UTF8.GetBytes(token));
@@ -157,15 +171,20 @@ public class AuthService(
 
                 If you did not request this, ignore this email.
                 """);
+
+            logger.LogInformation(
+                "MDMS password reset email sent successfully.");
         }
-        catch
+        catch (Exception ex)
         {
             // Never log the email body or reset token.
-            logger.LogWarning(
+            logger.LogError(
+                ex,
                 "MDMS password reset email delivery failed.");
         }
     }
 
+    // RESET PASSWORD
     public async Task<string[]> ResetPasswordAsync(
         ResetPasswordRequest request)
     {
@@ -173,14 +192,14 @@ public class AuthService(
             request.Email.Trim());
 
         if (account == null)
-            return ["Invalid or expired reset link."];
+            return ["Invalid reset link."];
 
         var active = await db.Users.AnyAsync(
             x => x.Id == account.ProfileId &&
                  x.Status == "Active");
 
         if (!active)
-            return ["Invalid or expired reset link."];
+            return ["Invalid reset link."];
 
         string decodedToken;
 
@@ -206,6 +225,7 @@ public class AuthService(
                 .ToArray();
     }
 
+    // CHANGE PASSWORD
     public async Task<string[]> ChangePasswordAsync(
         int profileId,
         ChangePasswordRequest request)
