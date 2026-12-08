@@ -48,6 +48,19 @@
             <a class="btn btn-outline-primary" href="/zone/reports">Generate Report</a>
         }
 
+        @if (Model.Role == "enterprise" &&
+             Model.Feature == "audit-logs")
+        {
+            var auditQuery = Context.Request.QueryString.HasValue
+                ? Context.Request.QueryString.Value + "&"
+                : "?";
+
+            <a class="btn btn-outline-primary"
+               href="/reports/audit-logs@(auditQuery)format=csv">Export CSV</a>
+            <a class="btn btn-outline-primary"
+               href="/reports/audit-logs@(auditQuery)format=pdf">Export PDF</a>
+        }
+
         @if (Model.Feature == "reports")
         {
             <button class="btn btn-primary"
@@ -180,9 +193,10 @@ else if (Model.Data != null)
                 Print
             </button>
 
-            <button class="btn btn-secondary" disabled>
+            <a class="btn btn-secondary"
+               href="/bills/@Model.Id/pdf">
                 Download PDF
-            </button>
+            </a>
 
             <button class="btn btn-secondary" disabled>
                 Pay Now
@@ -254,18 +268,55 @@ else if (Model.Data != null)
 
     <h3>Generate Report</h3>
 
-    <form onsubmit="previewSubmit(event)">
+    <form method="get" action="/reports/consumption">
 
         <label for="reportFrom">From</label>
         <input id="reportFrom" name="from" type="date"
-               class="form-control mb-3" required />
+               class="form-control mb-3"
+               value="@DateTime.Today.AddDays(-29).ToString("yyyy-MM-dd")"
+               required />
 
         <label for="reportTo">To</label>
         <input id="reportTo" name="to" type="date"
-               class="form-control mb-3" required />
+               class="form-control mb-3"
+               value="@DateTime.Today.ToString("yyyy-MM-dd")"
+               required />
+
+        @if (Model.Role == "zone")
+        {
+            <label for="reportMeter">Meter (optional)</label>
+            <select id="reportMeter" name="meterId" class="form-select mb-3">
+                <option value="">All meters in zone</option>
+                @foreach (var meter in Model.Meters)
+                {
+                    <option value="@meter.Id">
+                        @meter.Fields.GetValueOrDefault("Meter")
+                    </option>
+                }
+            </select>
+        }
+        else
+        {
+            <label for="reportZone">Zone (optional)</label>
+            <select id="reportZone" name="zoneId" class="form-select mb-3">
+                <option value="">Compare all zones</option>
+                @foreach (var zone in Model.Zones)
+                {
+                    <option value="@zone.Id">
+                        @zone.Fields.GetValueOrDefault("Name")
+                    </option>
+                }
+            </select>
+        }
+
+        <label for="reportFormat">Format</label>
+        <select id="reportFormat" name="format" class="form-select mb-3">
+            <option value="pdf">PDF</option>
+            <option value="csv">CSV</option>
+        </select>
 
         <button class="btn btn-primary">
-            Validate
+            Download
         </button>
 
         <button type="button"

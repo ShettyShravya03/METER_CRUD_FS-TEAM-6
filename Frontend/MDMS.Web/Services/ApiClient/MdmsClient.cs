@@ -110,4 +110,30 @@ public class MdmsClient(HttpClient http)
         return await response.Content.ReadAsByteArrayAsync(
             cancellationToken);
     }
+
+    public record DownloadedFile(
+        byte[] Content, string ContentType, string FileName);
+
+    // Download a file and keep the filename/content type chosen by the Backend.
+    public async Task<DownloadedFile> DownloadFileAsync(
+        string endpoint,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await http.GetAsync(
+            endpoint, cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        var contentType = response.Content.Headers.ContentType?.ToString()
+            ?? "application/octet-stream";
+
+        var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
+            ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"')
+            ?? "download";
+
+        return new DownloadedFile(
+            await response.Content.ReadAsByteArrayAsync(cancellationToken),
+            contentType,
+            fileName);
+    }
 }
