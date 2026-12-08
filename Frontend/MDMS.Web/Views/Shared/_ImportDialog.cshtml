@@ -1,0 +1,19 @@
+@* Zone Admin CSV import: preview first, then explicitly commit all rows. *@
+<dialog id="importDialog" class="import-dialog">
+    <h3 id="importTitle">Import CSV</h3>
+    <p id="importFormat" class="text-muted"></p>
+    <form id="importForm" onsubmit="previewImport(event)">
+        @Html.AntiForgeryToken()
+        <label for="importFile">CSV file (up to 500 rows, 2 MB) *</label>
+        <input id="importFile" name="file" type="file" accept=".csv,text/csv"
+               class="form-control mb-3" required />
+        <div id="importSummary" role="status"></div>
+        <div id="importRows" class="import-row-results" aria-live="polite"></div>
+        <div class="dialog-error text-danger mb-2" role="alert"></div>
+        <button id="previewImportButton" type="submit" class="btn btn-primary">Preview</button>
+        <button id="commitImportButton" type="button" class="btn btn-success" onclick="commitImport()" hidden disabled>
+            Import all rows
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+    </form>
+</dialog>

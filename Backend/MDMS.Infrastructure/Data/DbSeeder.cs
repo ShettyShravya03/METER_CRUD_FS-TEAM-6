@@ -42,6 +42,10 @@ public static class DbSeeder
             "574154"
         };
 
+        // Zone centres for the Enterprise map.
+        double[] latitudes = { 12.9141, 13.3409, 12.9810, 13.0910 };
+        double[] longitudes = { 74.8560, 74.7421, 74.7940, 74.7940 };
+
         var zones = new List<Zone>();
 
         // ZONES
@@ -56,7 +60,9 @@ public static class DbSeeder
                 Description =
                     $"Electricity distribution - {zoneNames[i]}",
                 Admin = $"{zoneNames[i]} Admin",
-                Status = "Active"
+                Status = "Active",
+                Latitude = latitudes[i],
+                Longitude = longitudes[i]
             });
         }
 

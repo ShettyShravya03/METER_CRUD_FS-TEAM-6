@@ -5,9 +5,13 @@
     var rows = Model.Data?.Rows
         ?? new List<RowModel>();
 
-    var hasActions = Model.IsDetail
+    var isNotificationList = !Model.IsDetail
+        && Model.Feature == "alerts"
+        && Model.Role == "user";
+
+    var hasActions = isNotificationList || (Model.IsDetail
         ? Model.Feature is "zones" or "customers"
-        : Model.Feature is "meters" or "zones" or "customers" or "bills";
+        : Model.Feature is "meters" or "zones" or "customers" or "bills");
 
     var columns = rows.FirstOrDefault()?
         .Fields.Keys.ToList()
@@ -30,6 +34,28 @@
     }
     else
     {
+        @if (isNotificationList)
+        {
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        onclick="markAllNotificationsRead(this)">
+                    Mark all as read
+                </button>
+            </div>
+        }
+
+        @if (!Model.IsDetail && Model.Feature == "meters" && Model.Role == "zone")
+        {
+            <div class="d-flex justify-content-end mb-2">
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        onclick="bulkDeactivateMeters()">
+                    Deactivate selected
+                </button>
+            </div>
+        }
+
         <input type="search"
                class="form-control mb-3"
                aria-label="Search records"
@@ -68,7 +94,10 @@
                     {
                         <tr class="@(row.Fields.GetValueOrDefault("Status") == "Unread" ? "unread-row" : "")">
                             <td class="table-selection">
-                                <input type="checkbox" />
+                                <input type="checkbox"
+                                       class="row-select"
+                                       data-id="@row.Id"
+                                       aria-label="Select row" />
                             </td>
 
                             <td>@row.Id</td>
@@ -95,6 +124,17 @@
                             @if (hasActions)
                             {
                                 <td class="table-actions">
+                                    @if (isNotificationList &&
+                                         row.Fields.GetValueOrDefault("Status") == "Unread")
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                data-id="@row.Id"
+                                                onclick="markNotificationRead(this)">
+                                            Mark as read
+                                        </button>
+                                    }
+
                                     @if (!Model.IsDetail &&
                                          Model.Feature is "meters" or "zones"
                                              or "customers" or "bills")
@@ -117,26 +157,72 @@
                                     @if (!Model.IsDetail &&
                                          Model.Feature is "meters" or "zones" or "customers")
                                     {
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-secondary"
-                                                data-id="@row.Id"
-                                                data-name="@row.Fields.GetValueOrDefault("Name", row.Fields.GetValueOrDefault("Meter", ""))"
-                                                data-status="@row.Fields.GetValueOrDefault("Status")"
-                                                onclick="openEdit(this)">
-                                            Edit
-                                        </button>
-
                                         var action =
                                             row.Fields.GetValueOrDefault("Status") == "Active"
                                                 ? "Deactivate"
                                                 : "Activate";
 
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-danger"
-                                                data-action="@action"
-                                                onclick="openConfirm(this.dataset.action)">
-                                            @action
-                                        </button>
+                                        if (Model.Feature == "customers")
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary"
+                                                    data-id="@row.Id"
+                                                    data-name="@row.Fields.GetValueOrDefault("Name")"
+                                                    data-email="@row.Fields.GetValueOrDefault("Email")"
+                                                    data-phone="@row.Fields.GetValueOrDefault("Phone")"
+                                                    onclick="openEditCustomer(this)">
+                                                Edit
+                                            </button>
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-id="@row.Id"
+                                                    data-name="@row.Fields.GetValueOrDefault("Name")"
+                                                    data-meters="@row.Fields.GetValueOrDefault("Meters", "0")"
+                                                    data-action="@action"
+                                                    onclick="openStatusConfirm(this)">
+                                                @action
+                                            </button>
+                                        }
+                                        else if (Model.Feature == "meters")
+                                        {
+                                            if (Model.Role == "zone")
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-secondary"
+                                                        data-id="@row.Id"
+                                                        onclick="openEditMeter(this)">
+                                                    Edit
+                                                </button>
+
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        data-id="@row.Id"
+                                                        data-name="@row.Fields.GetValueOrDefault("Meter")"
+                                                        data-action="@action"
+                                                        onclick="openMeterStatusConfirm(this)">
+                                                    @action
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary"
+                                                    data-id="@row.Id"
+                                                    onclick="openEditZone(this)">
+                                                Edit
+                                            </button>
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-id="@row.Id"
+                                                    data-name="@row.Fields.GetValueOrDefault("Name")"
+                                                    data-action="@action"
+                                                    onclick="openZoneStatusConfirm(this)">
+                                                @action
+                                            </button>
+                                        }
                                     }
 
                                     @if (!Model.IsDetail &&

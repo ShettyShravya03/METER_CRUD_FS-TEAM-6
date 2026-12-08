@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using MDMS.Application.Services;
 using MDMS.Application.DTOs;
 using MDMS.Domain.Entities;
+using MDMS.Infrastructure.Services;
 
 namespace MDMS.API.Controllers;
 
@@ -12,7 +13,8 @@ namespace MDMS.API.Controllers;
 [Route("api/meters")]
 public class MetersController(
     MdmsDbContext db,
-    CurrentUserService current)
+    CurrentUserService current,
+    AuditService audit)
     : ControllerBase
 {
     // ==========================================
@@ -162,8 +164,22 @@ public class MetersController(
             return Forbid();
         }
 
-        return Ok(meter);
+        return Ok(ToDto(meter));
     }
+
+    // Response shape for a single meter (never expose the EF entity).
+    private static object ToDto(Meter meter) => new
+    {
+        meter.Id,
+        meter.MeterNumber,
+        meter.UserId,
+        meter.ZoneId,
+        meter.Address,
+        meter.TariffCategory,
+        meter.Status,
+        meter.InstalledDate,
+        meter.LastReading
+    };
 
     // ==========================================
     // GET INDIVIDUAL METER READINGS
@@ -202,6 +218,7 @@ public class MetersController(
 
     // Validate the customer, zone, and meter number before creating a meter.
     [HttpPost]
+    [Authorize(Policy = "ZoneOnly")]
     public async Task<IActionResult> CreateMeter(
         MeterRequest request)
     {
@@ -270,9 +287,15 @@ public class MetersController(
 
         db.Meters.Add(meter);
 
+        audit.Add("Create", $"Meter: {meter.MeterNumber}");
+
         await db.SaveChangesAsync();
 
-        return Ok(meter);
+        return Ok(new
+        {
+            message = "Meter created successfully.",
+            meter = ToDto(meter)
+        });
     }
 
     // ==========================================
@@ -281,6 +304,7 @@ public class MetersController(
 
     // Validate the revised assignment and save the meter details.
     [HttpPut("{id:int}")]
+    [Authorize(Policy = "ZoneOnly")]
     public async Task<IActionResult> UpdateMeter(
         int id,
         MeterRequest request)
@@ -333,9 +357,15 @@ public class MetersController(
         meter.Address = request.Address.Trim();
         meter.TariffCategory = request.TariffCategory.Trim();
 
+        audit.Add("Update", $"Meter: {meter.MeterNumber}");
+
         await db.SaveChangesAsync();
 
-        return Ok(meter);
+        return Ok(new
+        {
+            message = "Meter updated successfully.",
+            meter = ToDto(meter)
+        });
     }
 
     // ==========================================
@@ -344,6 +374,7 @@ public class MetersController(
 
     // Check whether the meter can change to the requested status.
     [HttpPatch("{id:int}/status")]
+    [Authorize(Policy = "ZoneOnly")]
     public async Task<IActionResult> UpdateStatus(
         int id,
         StatusRequest request)
@@ -394,9 +425,19 @@ public class MetersController(
 
         meter.Status = request.Status;
 
+        audit.Add(
+            request.Status == "Active" ? "Activate" : "Deactivate",
+            $"Meter: {meter.MeterNumber}");
+
         await db.SaveChangesAsync();
 
-        return Ok(meter);
+        return Ok(new
+        {
+            message = request.Status == "Active"
+                ? "Meter activated successfully."
+                : "Meter deactivated successfully.",
+            meter = ToDto(meter)
+        });
     }
 
     // ==========================================
@@ -405,6 +446,7 @@ public class MetersController(
 
     // Validate the entire selection before deactivating any meters.
     [HttpPost("bulk-deactivate")]
+    [Authorize(Policy = "ZoneOnly")]
     public async Task<IActionResult> BulkDeactivate(
         BulkDeactivateRequest request)
     {
@@ -449,6 +491,8 @@ public class MetersController(
         foreach (var meter in meters)
         {
             meter.Status = "Deactivated";
+
+            audit.Add("Deactivate", $"Meter: {meter.MeterNumber}");
         }
 
         await db.SaveChangesAsync();

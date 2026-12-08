@@ -1,0 +1,55 @@
+@* Enterprise zone map. Markers come from the Backend; popups load on click. *@
+@{
+    ViewData["Title"] = "Zone Map";
+}
+
+<link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+
+<style>
+    #zone-map {
+        position: relative;
+        z-index: 0;
+        height: 520px;
+        border-radius: 10px;
+    }
+
+    .zone-popup h5 { margin: 0 0 6px; }
+    .zone-popup dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; }
+    .zone-popup dt { font-weight: 500; color: #6b7280; }
+    .zone-popup dd { margin: 0; text-align: right; font-weight: 600; }
+    .zone-popup .critical { color: #d6334a; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>Zone Map</h1>
+        <p>Select a zone marker to see its customers, consumption and critical alerts.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <div id="zone-map" role="application" aria-label="Map of all zones"></div>
+    <p id="map-status" class="text-muted mt-2" role="status">Loading zones...</p>
+</div>
+
+<div class="panel">
+    <h4>Zones</h4>
+
+    <div class="table-responsive">
+        <table class="table mdms-table">
+            <thead>
+                <tr>
+                    <th>Zone</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Coordinates</th>
+                    <th class="table-actions">Map</th>
+                </tr>
+            </thead>
+            <tbody id="zone-list"></tbody>
+        </table>
+    </div>
+</div>
+
+<script src="~/lib/leaflet/leaflet.js"></script>
+<script src="~/js/zone-map.js"></script>

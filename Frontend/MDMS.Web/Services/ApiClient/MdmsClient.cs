@@ -1,10 +1,27 @@
 using System.Net.Http.Json;
+using System.Net;
+using System.Net.Http.Headers;
 using MDMS.Web.ViewModels;
 
 namespace MDMS.Web.Services.ApiClient;
 
 public class MdmsClient(HttpClient http)
 {
+    public async Task<(HttpStatusCode Status, string Body)> UploadCsvAsync(
+        string endpoint,
+        IFormFile file,
+        CancellationToken cancellationToken = default)
+    {
+        await using var stream = file.OpenReadStream();
+        using var form = new MultipartFormDataContent();
+        using var fileContent = new StreamContent(stream);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        form.Add(fileContent, "file", Path.GetFileName(file.FileName));
+        using var response = await http.PostAsync(endpoint, form, cancellationToken);
+        return (response.StatusCode,
+            await response.Content.ReadAsStringAsync(cancellationToken));
+    }
+
     public async Task<ApiPage?> GetAsync(
         string endpoint,
         CancellationToken cancellationToken = default)
@@ -82,12 +99,15 @@ public class MdmsClient(HttpClient http)
     }
 
     public async Task<byte[]> DownloadAsync(
-        string endpoint)
+        string endpoint,
+        CancellationToken cancellationToken = default)
     {
-        using var response = await http.GetAsync(endpoint);
+        using var response = await http.GetAsync(
+            endpoint, cancellationToken);
 
         response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadAsByteArrayAsync();
+        return await response.Content.ReadAsByteArrayAsync(
+            cancellationToken);
     }
 }

@@ -1,4 +1,5 @@
 ﻿@* Build role-specific navigation and provide shared theme and loading controls. *@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var role = ViewData["Role"]?.ToString() ?? "user";
 
@@ -19,6 +20,7 @@
         ["settings"] = "M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"
     };
     icons["users"] = icons["customers"];
+    icons["map"] = icons["zones"];
 
     var menu = role switch
     {
@@ -36,6 +38,7 @@
         {
             ["dashboard"] = "Dashboard",
             ["zones"] = "Zone Management",
+            ["map"] = "Zone Map",
             ["meters"] = "Meter Management",
             ["users"] = "User & Role Management",
             ["reports"] = "Reports & Analytics",
@@ -72,8 +75,14 @@
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
+    <meta name="csrf-token"
+          content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+
     <link rel="stylesheet"
           href="~/css/site.css" />
+
+    <link rel="stylesheet"
+          href="~/css/notifications.css" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js">
     </script>
@@ -115,9 +124,33 @@
 
 </div>
 
-    <a class="icon-button" href="/@role/alerts" aria-label="Alerts" title="Alerts">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["alerts"]" /></svg>
-    </a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <details class="notif-control" id="notif-control">
+            <summary class="icon-button" aria-label="Notifications" title="Notifications">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["alerts"]" /></svg>
+                <span class="notif-badge" id="notif-badge" hidden>0</span>
+            </summary>
+
+            <div class="notif-menu">
+                <div class="notif-head">
+                    <strong>Notifications</strong>
+                    <button type="button" class="btn btn-link btn-sm p-0"
+                            id="notif-read-all" disabled>
+                        Mark all as read
+                    </button>
+                </div>
+
+                <ul class="notif-list" id="notif-list">
+                    <li class="notif-empty">Loading...</li>
+                </ul>
+
+                <a class="notif-footer" href="/@role/alerts">
+                    @(role == "user" ? "View all notifications" : "View alerts")
+                </a>
+            </div>
+        </details>
+    }
 
     <button type="button" class="icon-button theme-button" aria-label="Toggle dark mode"
             aria-pressed="false" title="Toggle dark mode" onclick="toggleTheme()">
@@ -174,6 +207,8 @@
 <partial name="_Loader" />
 
 <script src="~/js/site.js"></script>
+<script src="~/js/notifications.js"></script>
+<script src="~/js/crud.js"></script>
 
 @await RenderSectionAsync("Scripts", required: false)
 
