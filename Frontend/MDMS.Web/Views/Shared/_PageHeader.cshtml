@@ -5,6 +5,10 @@
 
     <h1>@Model.Title</h1>
 
-    <p>Read-only preview</p>
+    @if (!((Model.Role == "zone" && Model.Feature is "customers" or "meters") ||
+           (Model.Role == "enterprise" && Model.Feature == "zones")))
+    {
+        <p>Read-only preview</p>
+    }
 
 </div>

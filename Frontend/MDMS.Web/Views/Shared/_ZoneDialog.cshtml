@@ -1,0 +1,84 @@
+@* One dialog for adding and editing a zone. Driven by crud.js. *@
+<dialog id="zoneDialog">
+
+    <h3 id="zoneDialogTitle">Add Zone</h3>
+
+    <form onsubmit="submitZone(event)" novalidate>
+
+        <input type="hidden" name="id" />
+
+        <label for="zoneName">Zone name *</label>
+        <input id="zoneName" name="name" class="form-control mb-3"
+               minlength="2" maxlength="100" required />
+
+        <label for="zoneLocation">Location *</label>
+        <input id="zoneLocation" name="location" class="form-control mb-3"
+               minlength="2" maxlength="200" required />
+
+        <label for="zonePincode">Pincode (6 digits) *</label>
+        <input id="zonePincode" name="pincode" class="form-control mb-3"
+               pattern="[0-9]{6}" maxlength="6" inputmode="numeric" required />
+
+        <label for="zoneDescription">Description *</label>
+        <textarea id="zoneDescription" name="description"
+                  class="form-control mb-3"
+                  maxlength="500" required></textarea>
+
+        <div class="row">
+            <div class="col">
+                <label for="zoneLatitude">Latitude *</label>
+                <input id="zoneLatitude" name="latitude" type="number"
+                       class="form-control mb-3"
+                       step="any" min="-90" max="90" required />
+            </div>
+            <div class="col">
+                <label for="zoneLongitude">Longitude *</label>
+                <input id="zoneLongitude" name="longitude" type="number"
+                       class="form-control mb-3"
+                       step="any" min="-180" max="180" required />
+            </div>
+        </div>
+
+        <p class="text-muted">
+            Latitude and longitude place the zone on the Enterprise map.
+        </p>
+
+        <fieldset id="zoneAdminFields" class="border-0 p-0 m-0">
+
+            <h4>Zone Admin</h4>
+
+            <label for="zoneAdminName">Admin name *</label>
+            <input id="zoneAdminName" name="adminName" class="form-control mb-3"
+                   minlength="2" maxlength="100" required />
+
+            <label for="zoneAdminEmail">Admin email *</label>
+            <input id="zoneAdminEmail" name="adminEmail" type="email"
+                   class="form-control mb-3" maxlength="254" required />
+
+            <label for="zoneAdminPhone">Admin phone (10 digits) *</label>
+            <input id="zoneAdminPhone" name="adminPhone" type="tel"
+                   class="form-control mb-3"
+                   pattern="[0-9]{10}" inputmode="numeric" required />
+
+            <p class="text-muted">
+                A one-time setup link is emailed to the admin so they can
+                choose their own password.
+            </p>
+
+        </fieldset>
+
+        <div class="dialog-error text-danger mb-2" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary" id="zoneSubmit">
+            Create Zone
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>

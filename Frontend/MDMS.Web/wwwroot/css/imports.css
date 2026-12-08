@@ -1,0 +1,21 @@
+.import-dialog {
+    width: min(42rem, calc(100vw - 2rem));
+    max-height: min(85vh, 52rem);
+    overflow: auto;
+}
+
+.import-dialog::backdrop {
+    background: rgb(15 23 42 / 55%);
+}
+
+.import-row-results {
+    max-height: 18rem;
+    overflow: auto;
+    margin: .75rem 0;
+    font-size: .875rem;
+}
+
+.import-row-results > div {
+    padding: .25rem 0;
+    border-bottom: 1px solid #e5e7eb;
+}

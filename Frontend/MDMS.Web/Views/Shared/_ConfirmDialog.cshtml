@@ -1,18 +1,18 @@
-@* Reuse this dialog with the action text supplied by the selected row. *@
+@* Shared confirmation dialog. crud.js sets the wording and runs the action. *@
 <dialog id="confirmDialog">
 
     <h3 id="confirmTitle">Confirm Action</h3>
 
     <p id="confirmMessage"></p>
 
-    <p class="text-muted">
-        This is a Phase 1 preview.
+    <p id="confirmNote" class="text-muted">
+        This is a preview action.
         No database records will be modified.
     </p>
 
     <button type="button"
             class="btn btn-danger"
-            onclick="confirmPreview()">
+            onclick="confirmAction(this)">
         Confirm
     </button>
 

@@ -1,42 +1,33 @@
-@* Collect customer details for the Zone Admin preview form. *@
+@* Create a customer in the signed-in Zone Admin's zone. Submitted by crud.js. *@
 <dialog id="addCustomer">
 
     <h3>Add Customer</h3>
 
-    <form onsubmit="previewSubmit(event)">
+    <form onsubmit="submitAddCustomer(event)" novalidate>
 
         <label for="customerName">Full name *</label>
-
-        <input id="customerName"
+        <input id="customerName" name="fullName"
                class="form-control mb-3"
-               minlength="2"
-               maxlength="100"
-               required />
+               minlength="2" maxlength="100" required />
 
         <label for="customerEmail">Email *</label>
-
-        <input id="customerEmail"
-               type="email"
+        <input id="customerEmail" name="email" type="email"
                class="form-control mb-3"
-               required />
+               maxlength="254" required />
 
-        <label for="customerPhone">Phone *</label>
+        <label for="customerPhone">Phone (10 digits) *</label>
+        <input id="customerPhone" name="phone" type="tel"
+               pattern="[0-9]{10}" inputmode="numeric"
+               class="form-control mb-3" required />
 
-        <input id="customerPhone"
-               type="tel"
-               pattern="[0-9]{10}"
-               class="form-control mb-3"
-               required />
+        <p class="text-muted">
+            A one-time setup link is emailed to the customer so they can
+            choose their own password. Meters are added separately.
+        </p>
 
-        <label for="customerAddress">Address *</label>
+        <div class="dialog-error text-danger mb-2" role="alert"></div>
 
-        <textarea id="customerAddress"
-                  class="form-control mb-3"
-                  required></textarea>
-
-        <button class="btn btn-primary">
-            Validate Customer
-        </button>
+        <button type="submit" class="btn btn-primary">Create Customer</button>
 
         <button type="button"
                 class="btn btn-secondary"

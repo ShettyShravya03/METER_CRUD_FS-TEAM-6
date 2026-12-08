@@ -1,0 +1,52 @@
+@* One dialog for adding and editing a meter. Driven by crud.js. *@
+<dialog id="meterDialog">
+
+    <h3 id="meterDialogTitle">Add Meter</h3>
+
+    <form onsubmit="submitMeter(event)" novalidate>
+
+        <input type="hidden" name="id" />
+
+        <label for="meterNumber">Meter number *</label>
+        <input id="meterNumber" name="meterNumber"
+               class="form-control mb-3"
+               minlength="3" maxlength="50" required />
+
+        <label for="meterCustomer">Customer *</label>
+        <select id="meterCustomer" name="userId"
+                class="form-select mb-3" required>
+            <option value="">Loading customers...</option>
+        </select>
+
+        <label for="meterAddress">Address *</label>
+        <input id="meterAddress" name="address"
+               class="form-control mb-3"
+               minlength="5" maxlength="250" required />
+
+        <label for="meterTariff">Tariff category *</label>
+        <select id="meterTariff" name="tariffCategory"
+                class="form-select mb-3" required>
+            <option value="">Select category</option>
+            <option>Residential</option>
+            <option>Commercial</option>
+        </select>
+
+        <p class="text-muted" id="meterNote">
+            The meter is created in your zone and starts as Active.
+        </p>
+
+        <div class="dialog-error text-danger mb-2" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary" id="meterSubmit">
+            Create Meter
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+
+    </form>
+
+</dialog>

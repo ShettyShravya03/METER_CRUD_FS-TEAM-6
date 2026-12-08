@@ -19,7 +19,7 @@
              Model.Feature is "dashboard" or "meters")
         {
             <button class="btn btn-primary"
-                    onclick="openDialog('addMeter')">
+                    onclick="openAddMeter()">
                 Add Meter
             </button>
         }
@@ -28,7 +28,7 @@
              Model.Feature == "zones")
         {
             <button class="btn btn-primary"
-                    onclick="openDialog('addZone')">
+                    onclick="openAddZone()">
                 Add Zone
             </button>
         }
@@ -250,132 +250,6 @@ else if (Model.Data != null)
     }
 }
 
-<dialog id="addMeter">
-
-    <h3>Add Meter</h3>
-
-    <form action="/preview/validate/meter"
-          method="post"
-          onsubmit="validatePreviewForm(event)">
-
-        @Html.AntiForgeryToken()
-
-        <label for="meterNumber">Meter number *</label>
-
-        <input id="meterNumber"
-               name="MeterNumber"
-               class="form-control mb-3"
-               maxlength="50"
-               required />
-
-        <label for="meterCustomer">Customer ID *</label>
-
-        <input id="meterCustomer"
-               name="CustomerId"
-               type="number"
-               min="1"
-               class="form-control mb-3"
-               required />
-
-        <label for="meterAddress">Address *</label>
-
-        <input id="meterAddress"
-               name="Address"
-               class="form-control mb-3"
-               maxlength="250"
-               required />
-
-        <label for="meterTariff">Tariff category *</label>
-
-        <select id="meterTariff"
-                name="TariffCategory"
-                class="form-select mb-3"
-                required>
-
-            <option value="">Select category</option>
-
-            <option>Residential</option>
-
-            <option>Commercial</option>
-
-        </select>
-
-        <div class="validation-errors text-danger"></div>
-
-        <button class="btn btn-primary">
-            Validate
-        </button>
-
-        <button type="button"
-                class="btn btn-secondary"
-                onclick="this.closest('dialog').close()">
-            Cancel
-        </button>
-
-    </form>
-
-</dialog>
-
-<dialog id="addZone">
-
-    <h3>Add Zone</h3>
-
-    <form action="/preview/validate/zone"
-          method="post"
-          onsubmit="validatePreviewForm(event)">
-
-        @Html.AntiForgeryToken()
-
-        <label for="zoneName">Zone name *</label>
-
-        <input id="zoneName" name="Name"
-               class="form-control mb-3"
-               maxlength="100"
-               required />
-
-        <label for="zoneAdmin">Assigned admin *</label>
-
-        <input id="zoneAdmin" name="Admin"
-               class="form-control mb-3"
-               required />
-
-        <label for="zoneLocation">Location *</label>
-
-        <input id="zoneLocation" name="Location"
-               class="form-control mb-3"
-               required />
-
-        <label for="zonePincode">Pincode *</label>
-
-        <input id="zonePincode" name="Pincode"
-               class="form-control mb-3"
-               pattern="[0-9]{6}"
-               maxlength="6"
-               required />
-
-        <label for="zoneDescription">Description *</label>
-
-        <textarea id="zoneDescription" name="Description"
-                  class="form-control mb-3"
-                  maxlength="500"
-                  required></textarea>
-
-        <div class="validation-errors text-danger"></div>
-
-        <button class="btn btn-primary">
-            Validate
-        </button>
-
-        <button type="button"
-                class="btn btn-secondary"
-                onclick="this.closest('dialog').close()">
-            Cancel
-        </button>
-
-    </form>
-
-</dialog>
-
 <dialog id="reportDialog">
 
     <h3>Generate Report</h3>
@@ -408,6 +282,13 @@ else if (Model.Data != null)
 @if (Model.Role == "zone")
 {
     <partial name="_AddCustomer" />
+    <partial name="_EditCustomer" />
+    <partial name="_MeterDialog" />
+}
+
+@if (Model.Role == "enterprise")
+{
+    <partial name="_ZoneDialog" />
 }
 
 <partial name="_Toast" />
