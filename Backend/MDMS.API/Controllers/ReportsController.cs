@@ -41,8 +41,13 @@ public class ReportsController(
         if (!TryParseFormat(format, out var asPdf))
             return Problem400("format must be 'pdf' or 'csv'.");
 
-        var end = (to ?? DateTime.UtcNow).Date;
-        var start = (from ?? end.AddDays(-29)).Date;
+        var end = DateTime.SpecifyKind(
+            (to ?? DateTime.UtcNow).Date,
+            DateTimeKind.Utc);
+
+        var start = DateTime.SpecifyKind(
+            (from ?? end.AddDays(-29)).Date,
+            DateTimeKind.Utc);
 
         if (start > end)
             return Problem400("'from' must be on or before 'to'.");
