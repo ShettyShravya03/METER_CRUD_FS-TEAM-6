@@ -40,7 +40,7 @@
 
         <h3>Personal Information</h3>
 
-        <form onsubmit="previewSubmit(event)">
+        <form id="profileDetailsForm" onsubmit="saveProfileDetails(event)">
 
             <label for="profileName">Name *</label>
 
@@ -70,7 +70,7 @@
                    required />
 
             <button class="btn btn-primary">
-                Save preview
+                Save preferences
             </button>
 
         </form>
@@ -82,7 +82,7 @@
 
         <h3>Change Password</h3>
 
-        <form onsubmit="validatePassword(event)">
+        <form id="changePasswordForm" method="post" onsubmit="saveProfilePassword(event)">
 
             <label for="currentPassword">
                 Current password *
@@ -90,6 +90,7 @@
 
             <input type="password"
                    id="currentPassword"
+                   name="currentPassword"
                    class="form-control mb-3"
                    required />
 
@@ -99,7 +100,7 @@
 
             <input type="password"
                    id="profilePassword"
-                   name="password"
+                   name="newPassword"
                    class="form-control mb-3"
                    minlength="8"
                    required />
@@ -126,7 +127,7 @@
             <p>Use at least 8 characters.</p>
 
             <button class="btn btn-primary">
-                Validate password
+                Change password
             </button>
 
         </form>
@@ -138,12 +139,13 @@
 
         <h3>Notification Preferences</h3>
 
-        <form onsubmit="previewSubmit(event)">
+        <form id="notificationPreferencesForm" onsubmit="saveNotificationPreferences(event)">
 
             <div class="form-check form-switch mb-3">
 
                 <input type="checkbox"
                        id="emailPreference"
+                       name="emailEnabled"
                        class="form-check-input"
                        checked="@emailEnabled" />
 
@@ -157,6 +159,7 @@
 
                 <input type="checkbox"
                        id="smsPreference"
+                       name="smsEnabled"
                        class="form-check-input"
                        checked="@smsEnabled" />
 
@@ -167,7 +170,7 @@
             </div>
 
             <button class="btn btn-primary">
-                Save preview
+                Save preferences
             </button>
 
         </form>
