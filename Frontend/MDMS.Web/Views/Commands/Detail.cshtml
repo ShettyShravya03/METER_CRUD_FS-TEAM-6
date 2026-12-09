@@ -1,0 +1,66 @@
+@* Request summary and per-meter results. Refreshes itself while work is in progress. *@
+@model CommandDetailModel
+@{
+    var s = Model.Summary;
+    var done = s.Succeeded + s.Failed;
+    var pct = s.Total == 0 ? 0 : (int)Math.Round(done * 100.0 / s.Total);
+}
+
+<div class="page-header">
+    <div>
+        <h1>@s.CommandType</h1>
+        <p>Requested by @s.RequestedBy on @s.CreatedAt.ToString("dd MMM yyyy HH:mm:ss") UTC</p>
+    </div>
+    <div>
+        <a class="btn btn-outline-primary" href="/commands/@s.Id">Refresh</a>
+        <a class="btn btn-outline-primary" href="/commands">All requests</a>
+    </div>
+</div>
+
+<partial name="_Flash" />
+
+<div class="panel p3-panel">
+    <div class="p3-grid">
+        <div><span class="text-muted">Overall</span><partial name="_StatusBadge" model="@s.OverallStatus" /></div>
+        <div><span class="text-muted">Meters</span><strong>@s.Total</strong></div>
+        <div><span class="text-muted">Pending</span><strong>@s.Pending</strong></div>
+        <div><span class="text-muted">Queued</span><strong>@s.Queued</strong></div>
+        <div><span class="text-muted">Processing</span><strong>@s.Processing</strong></div>
+        <div><span class="text-muted">Succeeded</span><strong>@s.Succeeded</strong></div>
+        <div><span class="text-muted">Failed</span><strong>@s.Failed</strong></div>
+    </div>
+    <div class="p3-progress" aria-label="Progress"><div style="width:@pct%"></div></div>
+    @if (!s.IsComplete)
+    {
+        <p class="text-muted">Updating automatically every few seconds while the Worker processes this request.</p>
+    }
+</div>
+
+<div class="panel data-panel">
+    <div class="table-responsive">
+        <table class="mdms-table">
+            <thead>
+                <tr><th>Meter</th><th>Status</th><th class="text-end">Attempts</th><th>Result</th><th>Completed</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Commands)
+                {
+                    <tr>
+                        <td>@c.MeterNumber</td>
+                        <td><partial name="_StatusBadge" model="@c.Status" /></td>
+                        <td class="text-end">@c.AttemptCount</td>
+                        <td>@c.ResultMessage</td>
+                        <td>@(c.CompletedAt?.ToString("HH:mm:ss") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    @if (!s.IsComplete)
+    {
+        <script>setTimeout(() => location.reload(), 2500);</script>
+    }
+}

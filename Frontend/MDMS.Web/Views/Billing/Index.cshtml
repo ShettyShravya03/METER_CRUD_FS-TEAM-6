@@ -1,0 +1,117 @@
+@* Bill history, bill generation and (for customers) the Pay Now entry point. *@
+@model BillingIndexModel
+@{
+    var months = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.MonthNames;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Bills.Total / (double)Model.Bills.PageSize));
+    var statusQuery = string.IsNullOrWhiteSpace(Model.Status) ? "" : $"&status={Model.Status}";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Bills &amp; Payments</h1>
+        <p>@(Model.IsConsumer ? "Your bills, with simulated payments." : "Generate and review bills in your scope.")</p>
+    </div>
+</div>
+
+<partial name="_Flash" />
+
+@if (Model.Error != null)
+{
+    <div class="p3-flash error">@Model.Error</div>
+}
+
+<div class="panel p3-panel">
+    <div class="section-heading"><h4>Generate a bill</h4></div>
+    <p class="text-muted">Uses the stored readings of the selected calendar month at the fixed tariff. A meter can be billed once per month.</p>
+
+    <form method="post" action="/billing/generate" class="p3-form-row">
+        @Html.AntiForgeryToken()
+        <label>Meter
+            <select name="MeterId" class="form-control" required>
+                @foreach (var m in Model.Meters)
+                {
+                    <option value="@m.Id">@m.MeterNumber @(Model.IsConsumer ? "" : $"- {m.Owner}")</option>
+                }
+            </select>
+        </label>
+        <label>Month
+            <select name="Month" class="form-control">
+                @for (var i = 1; i <= 12; i++)
+                {
+                    <option value="@i" selected="@(i == Model.DefaultMonth)">@months[i - 1]</option>
+                }
+            </select>
+        </label>
+        <label>Year
+            <select name="Year" class="form-control">
+                @for (var y = DateTime.UtcNow.Year; y >= DateTime.UtcNow.Year - 2; y--)
+                {
+                    <option value="@y" selected="@(y == Model.DefaultYear)">@y</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="btn btn-primary">Generate bill</button>
+    </form>
+</div>
+
+<div class="panel data-panel">
+    <div class="section-heading">
+        <h4>Bill history</h4>
+        <form method="get" action="/billing" class="p3-inline-form">
+            <select name="status" class="form-control" onchange="this.form.submit()">
+                <option value="">All statuses</option>
+                @foreach (var s in new[] { "Unpaid", "Pending", "Overdue", "Paid" })
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s</option>
+                }
+            </select>
+        </form>
+    </div>
+
+    @if (Model.Bills.Items.Count == 0)
+    {
+        <partial name="_EmptyState" model="@("No bills match this view.")" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="mdms-table">
+                <thead>
+                    <tr>
+                        <th>Meter</th>
+                        <th>Billing period</th>
+                        <th class="text-end">Consumption (kWh)</th>
+                        <th class="text-end">Amount (INR)</th>
+                        <th>Due</th>
+                        <th>Payment status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Bills.Items)
+                    {
+                        <tr>
+                            <td>@(b.MeterNumber ?? "-")</td>
+                            <td>@b.PeriodStart.ToString("MMM yyyy")</td>
+                            <td class="text-end">@(b.Consumption?.ToString("N2") ?? "-")</td>
+                            <td class="text-end">@b.Amount.ToString("N2")</td>
+                            <td>@b.DueDate.ToString("dd MMM yyyy")</td>
+                            <td><partial name="_StatusBadge" model="@b.Status" /></td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-primary" href="/billing/@b.Id">
+                                    @(Model.IsConsumer && b.Status != "Paid" ? "Pay now" : "View")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-controls">
+            @if (Model.Page > 1) { <a href="/billing?page=@(Model.Page - 1)@statusQuery">Previous</a> }
+            <span>Page @Model.Page of @totalPages (@Model.Bills.Total bills)</span>
+            @if (Model.Page < totalPages) { <a href="/billing?page=@(Model.Page + 1)@statusQuery">Next</a> }
+        </div>
+    }
+</div>

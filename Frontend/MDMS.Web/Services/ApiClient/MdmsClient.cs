@@ -136,4 +136,61 @@ public class MdmsClient(HttpClient http)
             contentType,
             fileName);
     }
+
+    // POST/PUT/... a JSON body and return the typed response body together
+    // with the status code and the Backend's { message } on failure.
+    public async Task<ApiResult<T>> SendJsonAsync<T>(
+        HttpMethod method,
+        string endpoint,
+        object? body = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(method, endpoint);
+
+        if (body != null)
+            request.Content = JsonContent.Create(body);
+
+        using var response = await http.SendAsync(
+            request, cancellationToken);
+
+        if (response.IsSuccessStatusCode)
+        {
+            T? data = default;
+
+            try
+            {
+                data = await response.Content.ReadFromJsonAsync<T>(
+                    cancellationToken: cancellationToken);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // Success without a readable body.
+            }
+
+            return new ApiResult<T>(true, response.StatusCode, data, "");
+        }
+
+        var message = response.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized => "Your session has expired.",
+            HttpStatusCode.Forbidden => "You are not allowed to do that.",
+            HttpStatusCode.BadRequest => "Please check the values you entered.",
+            _ => "The request could not be completed."
+        };
+
+        try
+        {
+            var error = await response.Content.ReadFromJsonAsync<ApiMessage>(
+                cancellationToken: cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(error?.Message))
+                message = error.Message;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Keep the default message.
+        }
+
+        return new ApiResult<T>(false, response.StatusCode, default, message);
+    }
 }

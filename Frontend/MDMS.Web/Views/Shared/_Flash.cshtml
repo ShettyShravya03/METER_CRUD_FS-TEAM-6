@@ -1,0 +1,6 @@
+@* One-time message set by a controller with TempData (Phase 3 pages). *@
+@if (TempData["Flash"] is string flash)
+{
+    var kind = TempData["FlashType"]?.ToString() ?? "success";
+    <div class="p3-flash @kind" role="status">@flash</div>
+}

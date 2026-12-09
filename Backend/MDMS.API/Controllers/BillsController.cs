@@ -5,62 +5,48 @@ using Microsoft.AspNetCore.Authorization;
 using MDMS.Application.Services;
 using MDMS.Infrastructure.Reporting;
 using System.Globalization;
+using MDMS.API.Extensions;
+using MDMS.Application.Interfaces;
 namespace MDMS.API.Controllers;
 
 [ApiController]
 [Route("api/bills")]
 public class BillsController(
     MdmsDbContext db,
-    CurrentUserService current)
+    CurrentUserService current,
+    IBillingService billing)
     : ControllerBase
 {
-    // List bills within the current user scope.
+    // List bills within the caller's scope (Phase 3): Consumer = own bills,
+    // Zone Admin = bills of customers in the assigned zone, Enterprise = all.
     [HttpGet]
     public async Task<IActionResult> GetBills(
-        int userId,
+        int? meterId,
         string? status,
         int page = 1,
-        int pageSize = 10)
+        int pageSize = 10,
+        CancellationToken ct = default)
     {
-        page = Math.Max(1, page);
-        pageSize = Math.Clamp(pageSize, 1, 100);
-        userId=current.UserId;
-
-        var query = db.Bills
-            .Where(x => x.UserId == userId);
-
-        if (!string.IsNullOrEmpty(status))
-            query = query.Where(x => x.Status == status);
-
-        int total = await query.CountAsync();
-
-        var items = await query
-            .OrderByDescending(x => x.Month)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        return Ok(new { items, total, page, pageSize });
+        return Ok(await billing.ListAsync(
+            meterId, status, page, pageSize, ct));
     }
 
-    // Return a bill and its daily breakdown when accessible.
+    // Return a bill (and any stored daily breakdown) when it is in scope.
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetBill(int id)
+    public async Task<IActionResult> GetBill(
+        int id, CancellationToken ct)
     {
-        var bill = await db.Bills.FindAsync(id);
+        var result = await billing.GetAsync(id, ct);
 
-        if (bill == null)
-            return NotFound();
-        if (bill.UserId != current.UserId)
-        {
-            return Forbid();
-        }
-        var days = await db.BillDays
+        if (!result.IsSuccess)
+            return this.ToActionResult(result);
+
+        var days = await db.BillDays.AsNoTracking()
             .Where(x => x.BillId == id)
             .OrderBy(x => x.Date)
-            .ToListAsync();
+            .ToListAsync(ct);
 
-        return Ok(new { bill, days });
+        return Ok(new { bill = result.Value, days });
     }
 
     // Render an existing bill and its stored daily breakdown as a PDF.

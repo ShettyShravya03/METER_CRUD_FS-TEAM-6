@@ -1,0 +1,62 @@
+@* Recent bulk command requests. *@
+@model CommandsIndexModel
+@{
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Requests.Total / (double)Model.Requests.PageSize));
+}
+
+<div class="page-header">
+    <div>
+        <h1>Meter Commands</h1>
+        <p>Bulk commands are queued in RabbitMQ and executed by the Worker.</p>
+    </div>
+    <div><a class="btn btn-primary" href="/commands/new">New bulk command</a></div>
+</div>
+
+<partial name="_Flash" />
+
+@if (Model.Error != null)
+{
+    <div class="p3-flash error">@Model.Error</div>
+}
+
+<div class="panel data-panel">
+    @if (Model.Requests.Items.Count == 0)
+    {
+        <partial name="_EmptyState" model="@("No bulk commands yet.")" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="mdms-table">
+                <thead>
+                    <tr>
+                        <th>Command</th><th>Requested by</th><th>Created</th>
+                        <th class="text-end">Meters</th><th class="text-end">Succeeded</th>
+                        <th class="text-end">Failed</th><th>Status</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Requests.Items)
+                    {
+                        <tr>
+                            <td>@r.CommandType</td>
+                            <td>@r.RequestedBy</td>
+                            <td>@r.CreatedAt.ToString("dd MMM yyyy HH:mm:ss") UTC</td>
+                            <td class="text-end">@r.Total</td>
+                            <td class="text-end">@r.Succeeded</td>
+                            <td class="text-end">@r.Failed</td>
+                            <td><partial name="_StatusBadge" model="@r.OverallStatus" /></td>
+                            <td><a class="btn btn-sm btn-outline-primary" href="/commands/@r.Id">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-controls">
+            @if (Model.Page > 1) { <a href="/commands?page=@(Model.Page - 1)">Previous</a> }
+            <span>Page @Model.Page of @totalPages</span>
+            @if (Model.Page < totalPages) { <a href="/commands?page=@(Model.Page + 1)">Next</a> }
+        </div>
+    }
+</div>

@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: mdms-postgres
+    environment:
+      POSTGRES_DB: mdms_db
+      POSTGRES_USER: mdms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - mdms-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mdms -d mdms_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [mdms-net]
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: mdms-rabbitmq
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [mdms-net]
+
+  api:
+    build:
+      context: .
+      dockerfile: Backend/MDMS.API/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__Provider: Local
+      ConnectionStrings__LocalConnection: Host=postgres;Port=5432;Database=mdms_db;Username=mdms;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-MDMS}
+      Jwt__Audience: ${JWT_AUDIENCE:-MDMS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["5100:8080"]
+    networks: [mdms-net]
+
+  web:
+    build:
+      context: .
+      dockerfile: Frontend/MDMS.Web/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Backend__BaseUrl: http://api:8080/
+    depends_on: [api]
+    ports: ["5200:8080"]
+    networks: [mdms-net]
+
+  worker:
+    build:
+      context: .
+      dockerfile: Backend/MDMS.Worker/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=mdms_db;Username=mdms;Password=${POSTGRES_PASSWORD}
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__User: guest
+      RabbitMQ__Password: guest
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [mdms-net]
+
+networks:
+  mdms-net:
+
+volumes:
+  mdms-postgres-data:

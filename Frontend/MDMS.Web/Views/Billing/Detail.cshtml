@@ -1,0 +1,94 @@
+@* One bill, the Pay Now form for its owner, and the payment history. *@
+@model BillDetailModel
+@{
+    var b = Model.Bill;
+}
+
+<div class="page-header">
+    <div>
+        <h1>Bill #@b.Id</h1>
+        <p>@(b.MeterNumber ?? "Meter") - @b.PeriodStart.ToString("MMMM yyyy")</p>
+    </div>
+    <div><a class="btn btn-outline-primary" href="/billing">Back to bills</a></div>
+</div>
+
+<partial name="_Flash" />
+
+<div class="panel p3-panel">
+    <div class="p3-grid">
+        <div><span class="text-muted">Customer</span><strong>@b.CustomerName</strong></div>
+        <div><span class="text-muted">Billing period</span><strong>@b.PeriodStart.ToString("dd MMM yyyy") - @b.PeriodEnd.AddDays(-1).ToString("dd MMM yyyy")</strong></div>
+        <div><span class="text-muted">Opening reading</span><strong>@(b.OpeningReading?.ToString("N2") ?? "-") kWh</strong></div>
+        <div><span class="text-muted">Closing reading</span><strong>@(b.ClosingReading?.ToString("N2") ?? "-") kWh</strong></div>
+        <div><span class="text-muted">Consumption</span><strong>@(b.Consumption?.ToString("N2") ?? "-") kWh</strong></div>
+        <div><span class="text-muted">Tariff</span><strong>@(b.TariffPerUnit?.ToString("N2") ?? "-") INR / kWh</strong></div>
+        <div><span class="text-muted">Amount</span><strong class="p3-amount">INR @b.Amount.ToString("N2")</strong></div>
+        <div><span class="text-muted">Due date</span><strong>@b.DueDate.ToString("dd MMM yyyy")</strong></div>
+        <div><span class="text-muted">Status</span><partial name="_StatusBadge" model="@b.Status" /></div>
+        @if (b.PaidOn.HasValue)
+        {
+            <div><span class="text-muted">Paid on</span><strong>@b.PaidOn.Value.ToString("dd MMM yyyy HH:mm")</strong></div>
+        }
+    </div>
+</div>
+
+@if (Model.CanPay)
+{
+    <div class="panel p3-panel">
+        <div class="section-heading"><h4>Pay now (simulated)</h4></div>
+        <p class="text-muted">This is a dummy payment. No real money moves and no card or bank details are collected.</p>
+
+        <form method="post" action="/billing/@b.Id/pay" class="p3-form-row">
+            @Html.AntiForgeryToken()
+            <label>Method
+                <select name="Method" class="form-control">
+                    <option value="UPI">UPI</option>
+                    <option value="Card">Card</option>
+                    <option value="NetBanking">Net Banking</option>
+                </select>
+            </label>
+            <label>Simulated outcome
+                <select name="SimulateOutcome" class="form-control">
+                    <option value="">Random</option>
+                    <option value="Success">Force success</option>
+                    <option value="Failure">Force failure</option>
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Pay INR @b.Amount.ToString("N2")</button>
+        </form>
+    </div>
+}
+
+@if (Model.IsConsumer)
+{
+    <div class="panel data-panel">
+        <div class="section-heading"><h4>Payment history</h4></div>
+
+        @if (Model.Payments.Count == 0)
+        {
+            <p class="text-muted">No payment attempts yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="mdms-table">
+                    <thead>
+                        <tr><th>Reference</th><th>Method</th><th class="text-end">Amount (INR)</th><th>Result</th><th>Time</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Payments)
+                        {
+                            <tr>
+                                <td>@p.Reference</td>
+                                <td>@p.Method</td>
+                                <td class="text-end">@p.Amount.ToString("N2")</td>
+                                <td><partial name="_StatusBadge" model="@p.Status" /> @p.FailureReason</td>
+                                <td>@p.CreatedAt.ToString("dd MMM yyyy HH:mm:ss") UTC</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

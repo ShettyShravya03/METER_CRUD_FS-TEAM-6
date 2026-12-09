@@ -1,0 +1,100 @@
+@* Saved high-consumption alerts within the signed-in user's scope. *@
+@model AlertsPageModel
+@{
+    var months = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.MonthNames;
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Alerts.Total / (double)Model.Alerts.PageSize));
+}
+
+<div class="page-header">
+    <div>
+        <h1>High-Consumption Alerts</h1>
+        <p>Raised when a meter's monthly consumption is above the configured threshold.</p>
+    </div>
+</div>
+
+<partial name="_Flash" />
+
+@if (Model.Error != null)
+{
+    <div class="p3-flash error">@Model.Error</div>
+}
+
+@if (Model.IsAdmin)
+{
+    <div class="panel p3-panel">
+        <div class="section-heading"><h4>Check a meter</h4></div>
+        <p class="text-muted">Alerts are also raised automatically when a bill is generated. Use this to check a meter and month directly.</p>
+
+        <form method="post" action="/consumption-alerts/evaluate" class="p3-form-row">
+            @Html.AntiForgeryToken()
+            <label>Meter
+                <select name="MeterId" class="form-control" required>
+                    @foreach (var m in Model.Meters)
+                    {
+                        <option value="@m.Id">@m.MeterNumber - @m.Owner</option>
+                    }
+                </select>
+            </label>
+            <label>Month
+                <select name="Month" class="form-control">
+                    @for (var i = 1; i <= 12; i++)
+                    {
+                        <option value="@i" selected="@(i == Model.DefaultMonth)">@months[i - 1]</option>
+                    }
+                </select>
+            </label>
+            <label>Year
+                <select name="Year" class="form-control">
+                    @for (var y = DateTime.UtcNow.Year; y >= DateTime.UtcNow.Year - 2; y--)
+                    {
+                        <option value="@y" selected="@(y == Model.DefaultYear)">@y</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Evaluate</button>
+        </form>
+    </div>
+}
+
+<div class="panel data-panel">
+    @if (Model.Alerts.Items.Count == 0)
+    {
+        <partial name="_EmptyState" model="@("No high-consumption alerts in your scope.")" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="mdms-table">
+                <thead>
+                    <tr>
+                        <th>Meter</th>
+                        <th>Period</th>
+                        <th class="text-end">Consumption (kWh)</th>
+                        <th class="text-end">Threshold (kWh)</th>
+                        <th>Raised</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Alerts.Items)
+                    {
+                        <tr>
+                            <td>@a.MeterNumber</td>
+                            <td>@(a.PeriodStart?.ToString("MMM yyyy") ?? "-")</td>
+                            <td class="text-end">@(a.Consumption?.ToString("N2") ?? "-")</td>
+                            <td class="text-end">@(a.Threshold?.ToString("N2") ?? "-")</td>
+                            <td>@a.Timestamp.ToString("dd MMM yyyy HH:mm") UTC</td>
+                            <td><partial name="_StatusBadge" model="@a.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination-controls">
+            @if (Model.Page > 1) { <a href="/consumption-alerts?page=@(Model.Page - 1)">Previous</a> }
+            <span>Page @Model.Page of @totalPages (@Model.Alerts.Total alerts)</span>
+            @if (Model.Page < totalPages) { <a href="/consumption-alerts?page=@(Model.Page + 1)">Next</a> }
+        </div>
+    }
+</div>

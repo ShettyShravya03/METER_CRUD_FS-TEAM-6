@@ -21,6 +21,15 @@ public class MdmsDbContext: IdentityDbContext<ApplicationUser>
     public DbSet<BillDay> BillDays => Set<BillDay>();
     public DbSet<Alert> Alerts => Set<Alert>();
 
+    public DbSet<PaymentTransaction> PaymentTransactions
+        => Set<PaymentTransaction>();
+
+    public DbSet<BulkCommandRequest> BulkCommandRequests
+        => Set<BulkCommandRequest>();
+
+    public DbSet<MeterCommand> MeterCommands
+        => Set<MeterCommand>();
+
     public DbSet<Notification> Notifications
         => Set<Notification>();
 
@@ -134,5 +143,105 @@ public class MdmsDbContext: IdentityDbContext<ApplicationUser>
 
         model.Entity<Reading>()
             .ToTable("MeterReadings");
+
+        ConfigurePhase3(model);
+    }
+
+    // Phase 3: billing, payments, alerts and bulk meter commands.
+    private static void ConfigurePhase3(ModelBuilder model)
+    {
+        // Bills: one bill per meter and billing period (period start is
+        // stored in Month). Older seeded bills have a null MeterId, and
+        // PostgreSQL treats NULLs as distinct, so they are unaffected.
+        model.Entity<Bill>()
+            .HasOne<Meter>()
+            .WithMany()
+            .HasForeignKey(x => x.MeterId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Bill>()
+            .HasIndex(x => new { x.MeterId, x.Month })
+            .IsUnique()
+            .HasDatabaseName("IX_Bills_MeterId_Month");
+
+        model.Entity<Bill>()
+            .Property(x => x.OpeningReading).HasPrecision(18, 4);
+        model.Entity<Bill>()
+            .Property(x => x.ClosingReading).HasPrecision(18, 4);
+        model.Entity<Bill>()
+            .Property(x => x.Consumption).HasPrecision(18, 2);
+        model.Entity<Bill>()
+            .Property(x => x.TariffPerUnit).HasPrecision(18, 2);
+
+        // Alerts: one alert per meter, period and type.
+        model.Entity<Alert>()
+            .HasIndex(x => new { x.MeterId, x.PeriodStart, x.Type })
+            .IsUnique()
+            .HasFilter("\"PeriodStart\" IS NOT NULL")
+            .HasDatabaseName("IX_Alerts_Meter_Period_Type");
+
+        // Payments.
+        model.Entity<PaymentTransaction>()
+            .HasOne<Bill>()
+            .WithMany()
+            .HasForeignKey(x => x.BillId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<PaymentTransaction>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<PaymentTransaction>()
+            .Property(x => x.Amount).HasPrecision(18, 2);
+
+        model.Entity<PaymentTransaction>()
+            .HasIndex(x => x.Reference)
+            .IsUnique();
+
+        // Database-level guard: a bill can have at most one successful payment.
+        model.Entity<PaymentTransaction>()
+            .HasIndex(x => x.BillId)
+            .IsUnique()
+            .HasFilter("\"Status\" = 'Succeeded'")
+            .HasDatabaseName("IX_PaymentTransactions_OneSuccessPerBill");
+
+        // Bulk commands.
+        model.Entity<BulkCommandRequest>()
+            .Property(x => x.Id).ValueGeneratedNever();
+
+        model.Entity<BulkCommandRequest>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.RequestedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<MeterCommand>()
+            .Property(x => x.Id).ValueGeneratedNever();
+
+        model.Entity<MeterCommand>()
+            .HasOne<BulkCommandRequest>()
+            .WithMany()
+            .HasForeignKey(x => x.RequestId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        model.Entity<MeterCommand>()
+            .HasOne<Meter>()
+            .WithMany()
+            .HasForeignKey(x => x.MeterId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // A meter appears at most once in a request.
+        model.Entity<MeterCommand>()
+            .HasIndex(x => new { x.RequestId, x.MeterId })
+            .IsUnique();
+
+        model.Entity<MeterCommand>()
+            .HasIndex(x => x.Status);
+
+        model.Entity<MeterCommand>()
+            .Property(x => x.Version)
+            .IsConcurrencyToken();
     }
 }

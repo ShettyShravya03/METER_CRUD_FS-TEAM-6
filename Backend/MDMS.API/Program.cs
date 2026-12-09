@@ -11,6 +11,8 @@ using MDMS.Infrastructure.Services;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
+using MDMS.Application.Options;
+using MDMS.Infrastructure.Messaging;
 var builder = WebApplication.CreateBuilder(args);
 
 // Register API controllers, OpenAPI, and structured error responses.
@@ -246,6 +248,25 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<
     ICurrentAccount,
     CurrentAccount>();
+// ---- Phase 3: billing, payments, alerts and bulk meter commands ----
+builder.Services.Configure<BillingOptions>(
+    builder.Configuration.GetSection(BillingOptions.Section));
+builder.Services.Configure<PaymentOptions>(
+    builder.Configuration.GetSection(PaymentOptions.Section));
+builder.Services.Configure<RabbitMqOptions>(
+    builder.Configuration.GetSection(RabbitMqOptions.Section));
+
+builder.Services.AddScoped<PeriodReadingReader>();
+builder.Services.AddScoped<IAlertService, AlertService>();
+builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddScoped<IPaymentGateway, MockPaymentGateway>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IBulkCommandService, BulkCommandService>();
+
+// One long-lived RabbitMQ connection for publishing.
+builder.Services.AddSingleton<
+    IMeterCommandPublisher, RabbitMqMeterCommandPublisher>();
+
 var app = builder.Build();
 
 // Enable centralized exception handling and response compression.
@@ -256,7 +277,13 @@ app.UseResponseCompression();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
 
+// Development always migrates and seeds. In Docker (Production) set
+// Database__AutoMigrate=true to do the same on startup.
+if (app.Environment.IsDevelopment() ||
+    app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+{
     using var scope = app.Services.CreateScope();
 
     var db = scope.ServiceProvider
@@ -285,5 +312,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Anonymous liveness probe (used by Docker and the smoke test).
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }))
+    .AllowAnonymous();
 
 app.Run();

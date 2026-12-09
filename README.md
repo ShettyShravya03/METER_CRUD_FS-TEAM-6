@@ -327,3 +327,5 @@ Do not commit secrets, `bin/`, `obj/`, local IDE caches or database credentials.
 ---
 
 **Project status:** Phase 1 development preview. Not intended for production use until authentication, authorization and operational safeguards are implemented.
+
+> **Phase 3:** see [README-PHASE3.md](README-PHASE3.md) for Docker, billing, payments, alerts and bulk commands.
