@@ -81,6 +81,17 @@ public class Bill
     public string Status { get; set; } = "";
 
     public DateTime? PaidOn { get; set; }
+
+    // Phase 3: bills generated from meter readings. Null on older seeded bills.
+    // Month holds the billing period start (first day of the month).
+    public int? MeterId { get; set; }
+
+    public decimal? OpeningReading { get; set; }
+    public decimal? ClosingReading { get; set; }
+    public decimal? Consumption { get; set; }
+    public decimal? TariffPerUnit { get; set; }
+
+    public DateTime? GeneratedAt { get; set; }
 }
 
 // Store the daily breakdown associated with a monthly bill.
@@ -111,6 +122,12 @@ public class Alert
     public DateTime Timestamp { get; set; }
 
     public bool IsRead { get; set; }
+
+    // Phase 3: typed, data-backed alerts (empty on older seeded alerts).
+    public string Type { get; set; } = "";
+    public double? Consumption { get; set; }
+    public double? Threshold { get; set; }
+    public DateTime? PeriodStart { get; set; }
 }
 
 public class Notification

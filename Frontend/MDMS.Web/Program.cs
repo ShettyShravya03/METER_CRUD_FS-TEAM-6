@@ -67,8 +67,11 @@ app.UseExceptionHandler("/error/500");
 
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 
-if (!app.Environment.IsDevelopment())
+if (!app.Environment.IsDevelopment() &&
+    app.Configuration.GetValue("Web:UseHttpsRedirection", true))
 {
+    // Docker Compose serves plain HTTP inside the container network and sets
+    // Web__UseHttpsRedirection=false.
     app.UseHsts();
     app.UseHttpsRedirection();
 }

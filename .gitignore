@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 /bill.pdf
 /enterprise-compare.pdf
 /zone-report.pdf
+
+# Phase 3
+.env

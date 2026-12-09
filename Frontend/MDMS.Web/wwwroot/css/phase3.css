@@ -1,0 +1,19 @@
+/* Phase 3 pages: billing, alerts, bulk commands. */
+.p3-panel { padding: 1.25rem; margin-bottom: 1.25rem; }
+.p3-form-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.p3-form-row label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; min-width: 12rem; }
+.p3-inline-form select { min-width: 10rem; }
+.p3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem 1.5rem; }
+.p3-grid > div { display: flex; flex-direction: column; gap: .2rem; }
+.p3-amount { font-size: 1.3rem; }
+.p3-actions { padding: 1rem 0 0; }
+.p3-radio, .p3-check { display: flex; gap: .6rem; align-items: flex-start; margin: .4rem 0; }
+.p3-flash { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+.p3-flash.success { background: #e6f6ee; color: #176443; }
+.p3-flash.error { background: #fce9ec; color: #9e3044; }
+.p3-progress { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 1rem; }
+.p3-progress > div { height: 100%; background: var(--primary); transition: width .3s; }
+.status-badge:is(.succeeded, .completed) { background: #e6f6ee; color: #176443; }
+.status-badge:is(.unpaid, .completedwithfailures) { background: #fff1d3; color: #78501e; }
+.status-badge:is(.high) { background: #fce9ec; color: #9e3044; }
+.status-badge:is(.queued, .processing, .inprogress) { background: var(--primary-soft); color: var(--primary-strong); }

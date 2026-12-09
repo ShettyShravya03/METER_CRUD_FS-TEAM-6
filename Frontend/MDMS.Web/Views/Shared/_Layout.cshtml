@@ -19,6 +19,9 @@
         ["audit-logs"] = "M7 3h10l3 3v15H4V3z M8 9h8 M8 13h8 M8 17h5",
         ["settings"] = "M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"
     };
+    icons["/billing"] = icons["bills"];
+    icons["/consumption-alerts"] = icons["alerts"];
+    icons["/commands"] = icons["meters"];
     icons["users"] = icons["customers"];
     icons["map"] = icons["zones"];
 
@@ -31,6 +34,9 @@
             ["customers"] = "User Management",
             ["reports"] = "Reports & Analytics",
             ["alerts"] = "Alerts",
+            ["/billing"] = "Billing",
+            ["/consumption-alerts"] = "Consumption Alerts",
+            ["/commands"] = "Meter Commands",
             ["settings"] = "Settings"
         },
 
@@ -43,6 +49,9 @@
             ["users"] = "User & Role Management",
             ["reports"] = "Reports & Analytics",
             ["alerts"] = "Alerts",
+            ["/billing"] = "Billing",
+            ["/consumption-alerts"] = "Consumption Alerts",
+            ["/commands"] = "Meter Commands",
             ["audit-logs"] = "Audit Logs",
             ["settings"] = "Settings"
         },
@@ -50,9 +59,10 @@
         _ => new Dictionary<string, string>
         {
             ["dashboard"] = "Dashboard",
-            ["bills"] = "Bills & Payments",
+            ["/billing"] = "Bills & Payments",
             ["meter-data"] = "Meter Data",
-            ["alerts"] = "Alerts"
+            ["alerts"] = "Alerts",
+            ["/consumption-alerts"] = "Consumption Alerts"
         }
     };
 }
@@ -83,6 +93,9 @@
 
     <link rel="stylesheet"
           href="~/css/notifications.css" />
+
+    <link rel="stylesheet"
+          href="~/css/phase3.css" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js">
     </script>
@@ -186,7 +199,7 @@
             @foreach (var item in menu)
             {
                 var isCurrent = feature == item.Key;
-                <a href="/@role/@item.Key"
+                <a href="@(item.Key.StartsWith("/") ? item.Key : $"/{role}/{item.Key}")"
                    class="@(isCurrent ? "active" : "")"
                    aria-current="@(isCurrent ? "page" : null)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons[item.Key]" /></svg>

@@ -1,0 +1,68 @@
+@* Choose meters and one of the two command types. *@
+@model CommandNewModel
+
+<div class="page-header">
+    <div>
+        <h1>New bulk command</h1>
+        <p>Select meters in your scope and the command to send.</p>
+    </div>
+    <div><a class="btn btn-outline-primary" href="/commands">Back</a></div>
+</div>
+
+@if (Model.Error != null)
+{
+    <div class="p3-flash error">@Model.Error</div>
+}
+
+<form method="post" action="/commands/new">
+    @Html.AntiForgeryToken()
+
+    <div class="panel p3-panel">
+        <div class="section-heading"><h4>Command</h4></div>
+        <label class="p3-radio">
+            <input type="radio" name="CommandType" value="PingMeter" checked="@(Model.CommandType == "PingMeter")" />
+            <span><strong>Ping Meter</strong> - check whether the meter or its simulated gateway is reachable.</span>
+        </label>
+        <label class="p3-radio">
+            <input type="radio" name="CommandType" value="RequestLatestReading" checked="@(Model.CommandType == "RequestLatestReading")" />
+            <span><strong>Request Latest Reading</strong> - retrieve the latest stored reading.</span>
+        </label>
+    </div>
+
+    <div class="panel data-panel">
+        <div class="section-heading">
+            <h4>Meters (@Model.Meters.Count@(Model.TotalMeters > Model.Meters.Count ? $" of {Model.TotalMeters}" : ""))</h4>
+            <label class="p3-check"><input type="checkbox" id="select-all" /> Select all</label>
+        </div>
+
+        <div class="table-responsive">
+            <table class="mdms-table">
+                <thead><tr><th></th><th>Meter</th><th>Owner</th><th>Zone</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.Meters)
+                    {
+                        <tr>
+                            <td><input type="checkbox" class="meter-check" name="MeterIds" value="@m.Id" checked="@Model.Selected.Contains(m.Id)" /></td>
+                            <td>@m.MeterNumber</td>
+                            <td>@m.Owner</td>
+                            <td>@m.Zone</td>
+                            <td><partial name="_StatusBadge" model="@m.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p3-actions">
+            <button type="submit" class="btn btn-primary">Send command</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById("select-all")?.addEventListener("change", function () {
+            document.querySelectorAll(".meter-check").forEach(c => c.checked = this.checked);
+        });
+    </script>
+}

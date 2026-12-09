@@ -196,6 +196,7 @@ public class AnalyticsController(
 
     // Summarize billing and consumption for the current consumer.
     [HttpGet("user-dashboard")]
+    [Authorize(Policy = "ConsumerOnly")]
     public async Task<IActionResult> UserDashboard(int userId)
     {
         // Use authenticated user's ID
@@ -266,6 +267,7 @@ public class AnalyticsController(
    
     // Summarize meter activity and usage for the assigned zone.
     [HttpGet("zone-dashboard")]
+    [Authorize(Policy = "ZoneOnly")]
     public async Task<IActionResult> GetZoneDashboard(
         int zoneId)
     {
@@ -331,6 +333,7 @@ public class AnalyticsController(
 
     // Return system-wide counts for the enterprise dashboard.
     [HttpGet("enterprise-dashboard")]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> EnterpriseDashboard()
     {
         return Ok(new
@@ -357,6 +360,7 @@ public class AnalyticsController(
 
     // Compare the consumption totals for each zone over the selected period.
     [HttpGet("zone-comparison")]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> ZoneComparison(
         string period = "Month")
     {

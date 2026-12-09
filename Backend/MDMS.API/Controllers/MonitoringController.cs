@@ -13,33 +13,8 @@ public class MonitoringController(
     : ControllerBase
 {
 
-    // List alerts that match the requested zone, severity, and status.
-    [HttpGet("alerts")]
-    public async Task<IActionResult> GetAlerts(
-        int? zoneId, string? severity, string? status)
-    {
-        if (current.IsZoneAdmin)
-    {
-        zoneId = current.ZoneId;
-
-        if (zoneId == null)
-            return Forbid();
-    }
-        var query = db.Alerts.AsQueryable();
-
-        if (zoneId.HasValue)
-            query = query.Where(x => x.ZoneId == zoneId);
-
-        if (!string.IsNullOrEmpty(severity))
-            query = query.Where(x => x.Severity == severity);
-
-        if (!string.IsNullOrEmpty(status))
-            query = query.Where(x => x.Status == status);
-
-        return Ok(await query
-            .OrderByDescending(x => x.Timestamp)
-            .ToListAsync());
-    }
+    // GET /api/alerts moved to AlertsController (Phase 3: role/zone/owner
+    // scoped, includes consumption and threshold).
 
     // Return notifications for the current user.
     [HttpGet("notifications")]
@@ -61,6 +36,7 @@ public class MonitoringController(
 
     // List audit events and apply the requested filters.
     [HttpGet("audit-logs")]
+    [Authorize(Policy = "EnterpriseOnly")]
     public async Task<IActionResult> GetAuditLogs(
         string? user, string? status, DateTime? date)
     {
@@ -83,6 +59,7 @@ public class MonitoringController(
 
     // Return zone settings when a zone is selected, or enterprise settings otherwise.
     [HttpGet("settings")]
+    [Authorize(Roles = "Enterprise,ZoneAdmin")]
 public async Task<IActionResult> GetSettings(int? zoneId)
 {
     if (current.IsZoneAdmin)
