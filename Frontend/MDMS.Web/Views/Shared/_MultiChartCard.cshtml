@@ -14,6 +14,8 @@
             ? "bar"
             : "line";
 
+    var colorBarsByCategory = type == "bar" && charts.Count == 1;
+
     var labels = charts.FirstOrDefault()?.Labels
         ?? Array.Empty<string>();
 
@@ -33,6 +35,10 @@
 <div class="panel analytics-panel">
     <div class="analytics-heading">
         <h4>@(Model.Feature == "users" ? "User Status Distribution" : "Consumption Overview")</h4>
+        @if (colorBarsByCategory)
+        {
+            <p class="chart-description">@charts[0].Label</p>
+        }
         @if (Model.Feature == "dashboard" && Model.Role != "enterprise")
         {
             <partial name="_AdvancedFilters" model="Model" />
@@ -64,20 +70,22 @@
             const type = "@type";
 
             const datasets = @Html.Raw(dataJson);
+            const colorBarsByCategory = type === "bar" && datasets.length === 1;
 
             datasets.forEach((dataset, index) => {
                 dataset.borderColor =
                     colors[index % colors.length];
 
                 dataset.backgroundColor =
-                    type === "doughnut"
-                        ? ["#219c94", "#cd7387"]
+                    type === "doughnut" || colorBarsByCategory
+                        ? ChartTheme.categoryColors(dataset.data)
                         : colors[index % colors.length];
 
                 dataset.tension = 0.3;
                 dataset.borderWidth = type === "line" ? 2.5 : 0;
                 dataset.pointRadius = dataset.data.length > 20 ? 0 : 3;
-                dataset.borderRadius = type === "bar" ? 5 : 0;
+                dataset.borderRadius = type === "bar" ? 8 : 0;
+                dataset.maxBarThickness = 72;
             });
 
             const chart = new Chart(
@@ -96,7 +104,7 @@
 
                         plugins: {
                             legend: {
-                                display: true,
+                                display: !colorBarsByCategory,
                                 position: "bottom",
                                 labels: { usePointStyle: true, padding: 16 }
                             }

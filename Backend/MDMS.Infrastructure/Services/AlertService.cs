@@ -86,6 +86,42 @@ public class AlertService(
         return new PagedResult<AlertDto>(items, total, page, pageSize);
     }
 
+    public async Task<ServiceResult<string>> AdvanceStatusAsync(
+        int id, bool resolve, CancellationToken ct = default)
+    {
+        if (!current.IsEnterprise && !current.IsZoneAdmin)
+            return ServiceResult<string>.Forbidden("Only administrators can update alerts.");
+
+        var target = db.Alerts.Where(a => a.Id == id);
+        if (!current.IsEnterprise)
+            target = target.Where(a => a.ZoneId == current.ZoneId);
+
+        var expected = resolve ? "Acknowledged" : "Pending";
+        var next = resolve ? "Resolved" : "Acknowledged";
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        var changed = await target
+            .Where(a => a.Status == expected)
+            .ExecuteUpdateAsync(update => update.SetProperty(a => a.Status, next), ct);
+
+        if (changed == 0)
+        {
+            if (!await target.AnyAsync(ct))
+                return ServiceResult<string>.NotFound("Alert not found.");
+
+            return ServiceResult<string>.Conflict(resolve
+                ? "Only acknowledged alerts can be resolved. Refresh the page for the latest status."
+                : "Only pending alerts can be acknowledged. Refresh the page for the latest status.");
+        }
+
+        audit.Add(next + " Alert", $"Alert #{id}");
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return ServiceResult<string>.Ok(next);
+    }
+
     public async Task<ServiceResult<AlertEvaluationDto>> EvaluateAsync(
         MeterPeriodRequest request,
         CancellationToken ct = default)

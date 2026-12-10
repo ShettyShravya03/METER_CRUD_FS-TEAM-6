@@ -65,7 +65,7 @@ public class PreviewController(
         int? year,
         CancellationToken cancellationToken)
     {
-        if (HttpContext.Session.GetString("MDMS.Jwt") == null)
+        if (await ApiAccessToken.ReadAsync(HttpContext, cancellationToken) == null)
 {
     await HttpContext.SignOutAsync(
         CookieAuthenticationDefaults.AuthenticationScheme);
@@ -204,6 +204,35 @@ if (role != permittedRole)
             model.Data = await api.GetAsync(
                 endpoint,
                 cancellationToken);
+            if (role == "enterprise" && feature == "dashboard" && model.Data is { } dashboardData)
+            {
+                var index = dashboardData.Stats.FindIndex(stat =>
+                    stat.Label == "Critical alerts" && stat.Breakdown is not { Count: > 0 });
+
+                if (index >= 0)
+                {
+                    // Older API builds return only the total on the dashboard.
+                    // The alerts endpoint returns the full filtered list.
+                    var alerts = await api.GetAsync(
+                        "api/preview/alerts?role=enterprise&severity=Critical", cancellationToken);
+
+                    if (alerts != null)
+                    {
+                        var resolved = alerts.Rows.Count(row =>
+                            row.Fields.GetValueOrDefault("Status") == "Resolved");
+
+                        dashboardData.Stats[index] = dashboardData.Stats[index] with
+                        {
+                            Breakdown = new Dictionary<string, int>
+                            {
+                                ["Pending"] = alerts.Rows.Count - resolved,
+                                ["Resolved"] = resolved
+                            }
+                        };
+                    }
+                }
+            }
+
             model.Id = id;
 model.IsDetail = id.HasValue;
 

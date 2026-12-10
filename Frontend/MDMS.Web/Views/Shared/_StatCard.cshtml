@@ -1,7 +1,53 @@
-@* Pair a summary metric label with its display value. *@
 @model StatModel
 
+@{
+    var label = Model.Label.ToLowerInvariant();
+    var (icon, tone) = label switch
+    {
+        "active zones" => ("&#10003;", "success"),
+        "inactive zones" => ("&#8545;", "neutral"),
+        _ when label.Contains("alert") => ("!", "alert"),
+        _ when label.Contains("zone") => ("&#8982;", "blue"),
+        _ when label.Contains("meter") => ("&#8599;", "blue"),
+        _ => ("&#183;", "neutral")
+    };
+}
+
 <div class="stat-card">
-    <small>@Model.Label</small>
-    <h3>@Model.Value</h3>
+    <span class="stat-icon stat-icon--@tone" aria-hidden="true">@Html.Raw(icon)</span>
+    <div class="stat-content">
+        <small>@Model.Label</small>
+        @if (Model.Breakdown is { Count: > 0 })
+        {
+            <dl class="stat-breakdown">
+                @foreach (var item in Model.Breakdown)
+                {
+                    <div>
+                        <dt><partial name="_StatusBadge" model="item.Key" /></dt>
+                        <dd>
+                            @if (label == "critical alerts")
+                            {
+                                var status = item.Key == "Pending" ? "Open" : "Resolved";
+                                <a href="/enterprise/alerts?severity=Critical&amp;status=@status"
+                                   aria-label="View @item.Value @item.Key.ToLowerInvariant() critical alerts"
+                                   class="text-decoration-underline">@item.Value</a>
+                            }
+                            else
+                            {
+                                @item.Value
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        }
+        else if (label == "critical alerts")
+        {
+            <p class="text-muted small mb-0">Pending and resolved counts unavailable.</p>
+        }
+        else
+        {
+            <h3>@Model.Value</h3>
+        }
+    </div>
 </div>

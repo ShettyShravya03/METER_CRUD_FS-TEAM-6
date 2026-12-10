@@ -14,18 +14,24 @@ namespace MDMS.Web.Controllers;
 public class CustomersUiController(MdmsClient api) : Controller
 {
     [HttpPost("")]
+    [Authorize(Roles = "ZoneAdmin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromBody] CustomerForm form)
     {
         if (!ModelState.IsValid)
             return Invalid();
 
-        var (success, message) = await api.SendAsync(
+        var result = await api.SendJsonAsync<CreatedCustomer>(
             HttpMethod.Post,
             "api/users",
             new { form.Name, form.Email, form.Phone });
 
-        return Result(success, message);
+        return result.Success && result.Data != null
+            ? Ok(result.Data)
+            : StatusCode(result.Success ? 502 : (int)result.Status,
+                new { message = result.Success
+                    ? "The customer was saved, but the response was incomplete. Refresh the page."
+                    : result.Message });
     }
 
     [HttpPut("{id:int}")]
@@ -60,6 +66,8 @@ public class CustomersUiController(MdmsClient api) : Controller
 
         return Result(success, message);
     }
+
+    private sealed record CreatedCustomer(int Id, string Name, string Email, string Message);
 
     private IActionResult Invalid()
     {

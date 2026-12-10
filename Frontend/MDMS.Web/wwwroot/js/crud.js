@@ -33,6 +33,7 @@
 
             return {
                 ok: res.ok,
+                data,
                 message: data.message ||
                     (res.ok ? "Done." : "The request failed.")
             };
@@ -41,11 +42,12 @@
         }
     }
 
-    async function getJson(url) {
+    async function getJson(url, signal) {
         try {
             const res = await fetch(url, {
                 credentials: "same-origin",
-                headers: { Accept: "application/json" }
+                headers: { Accept: "application/json" },
+                signal
             });
 
             return res.ok && !res.redirected ? await res.json() : null;
@@ -71,7 +73,7 @@
 
     // Runs the browser's own field checks, then sends. Disables the submit
     // button while saving so a double click cannot create two records.
-    async function submitForm(event, method, url, bodyOf) {
+    async function submitForm(event, method, url, bodyOf, onSaved) {
         event.preventDefault();
 
         const form = event.target;
@@ -91,7 +93,8 @@
 
         if (result.ok) {
             form.closest("dialog").close();
-            done(result.message);
+            if (onSaved) onSaved(result);
+            else done(result.message);
         } else {
             error.textContent = result.message;
         }
@@ -115,8 +118,29 @@
         phone: form.elements.phone.value.trim()
     });
 
-    window.submitAddCustomer = event =>
-        submitForm(event, "POST", "/ajax/customers", customerBody);
+    window.openCustomerForMeter = function () {
+        const form = document.querySelector("#addCustomer form");
+        form.reset();
+        form.querySelector(".dialog-error").textContent = "";
+        openDialog("addCustomer");
+    };
+
+    window.submitAddCustomer = event => {
+        const meter = document.getElementById("meterDialog");
+
+        return submitForm(event, "POST", "/ajax/customers", customerBody,
+            meter?.open ? result => {
+                const customer = result.data;
+                const select = meter.querySelector("#meterCustomer");
+                select.options[0].textContent = "Select customer";
+                select.add(option(customer.id, `${customer.name} (${customer.email})`));
+                select.value = String(customer.id);
+                select.focus();
+                const status = meter.querySelector("#meterCustomerStatus");
+                status.textContent = result.message;
+                status.hidden = false;
+            } : undefined);
+    };
 
     window.submitEditCustomer = event =>
         submitForm(
@@ -169,28 +193,38 @@
 
     // Fill the owner list with the zone's active customers.
     async function loadCustomers(select, selectedId) {
-        select.replaceChildren(option("", "Loading customers..."));
+        const placeholder = option("", "Loading customers...");
+        select.replaceChildren(placeholder);
 
         const customers = await getJson("/ajax/meters/customers");
 
+        // A newer dialog may have started another load on the same select.
+        if (select.options[0] !== placeholder) return;
+
+        const selected = select.selectedOptions[0];
         if (!customers) {
-            select.replaceChildren(option("", "Could not load customers"));
-            return false;
+            if (!selected?.value) placeholder.textContent = "Could not load customers";
+            return;
         }
 
-        select.replaceChildren(
-            option("", customers.length ? "Select customer" : "No active customers"),
-            ...customers.map(c => option(c.id, `${c.name} (${c.email})`)));
+        const options = customers.map(c => option(c.id, `${c.name} (${c.email})`));
+        if (selected?.value && !options.some(item => item.value === selected.value)) {
+            options.push(selected);
+        }
 
-        if (selectedId) select.value = String(selectedId);
+        placeholder.textContent = options.length ? "Select customer" : "No active customers";
+        select.replaceChildren(placeholder, ...options);
 
-        return true;
+        const desiredId = selected?.value || (selectedId ? String(selectedId) : "");
+        select.value = options.some(item => item.value === desiredId) ? desiredId : "";
     }
 
     function resetMeterDialog(title, submitText) {
         const form = document.querySelector("#meterDialog form");
 
         form.reset();
+        form.elements.userId.replaceChildren(option("", "Loading customers..."));
+        document.getElementById("meterCustomerStatus").hidden = true;
         form.elements.id.value = "";
         form.querySelector(".dialog-error").textContent = "";
         document.getElementById("meterDialogTitle").textContent = title;
@@ -204,13 +238,15 @@
     window.openAddMeter = async function () {
         const form = resetMeterDialog("Add Meter", "Create Meter");
 
+        document.getElementById("meterAddCustomer").disabled = false;
         openDialog("meterDialog");
-        await loadCustomers(form.elements.userId, null);
+        await loadCustomers(form.elements.userId);
     };
 
     window.openEditMeter = async function (button) {
         const form = resetMeterDialog("Edit Meter", "Save Changes");
         const error = form.querySelector(".dialog-error");
+        document.getElementById("meterAddCustomer").disabled = true;
 
         openDialog("meterDialog");
 
@@ -226,13 +262,14 @@
         form.elements.address.value = meter.address;
         form.elements.tariffCategory.value = meter.tariffCategory;
 
+        document.getElementById("meterAddCustomer").disabled = false;
         await loadCustomers(form.elements.userId, meter.userId);
 
         document.getElementById("meterNote").textContent =
             "The zone cannot be changed. Reassigning the meter moves it to " +
             "another customer in the same zone.";
 
-        if (form.elements.userId.value !== String(meter.userId)) {
+        if (!form.elements.userId.value) {
             error.textContent =
                 "The current owner is not active. Choose an active customer.";
         }
@@ -272,8 +309,9 @@
     };
 
     // Only rows the user can see (not filtered out) are included.
-    window.bulkDeactivateMeters = function () {
-        const ids = [...document.querySelectorAll("input.row-select:checked")]
+    window.bulkDeactivateMeters = function (button) {
+        const panel = button.closest(".panel");
+        const ids = [...panel.querySelectorAll("input.row-select:checked")]
             .filter(box => box.closest("tr").style.display !== "none")
             .map(box => Number(box.dataset.id));
 
@@ -315,7 +353,56 @@
         return body;
     }
 
+    const pinHint = "Enter a six-digit Indian PIN to fill in approximate coordinates.";
+    let pinLookup;
+    let autoCoordinates;
+
+    window.lookupZonePincode = function (input) {
+        pinLookup?.abort();
+        const form = input.form;
+        const fields = form.elements;
+        const status = document.getElementById("zonePincodeStatus");
+        const pin = input.value.trim();
+
+        if (autoCoordinates && autoCoordinates.pin !== pin &&
+            fields.latitude.value === autoCoordinates.latitude &&
+            fields.longitude.value === autoCoordinates.longitude) {
+            fields.latitude.value = "";
+            fields.longitude.value = "";
+        }
+        autoCoordinates = null;
+        status.textContent = pinHint;
+        if (!input.validity.valid || !pin) return;
+
+        const request = new AbortController();
+        pinLookup = request;
+        const latitude = fields.latitude.value;
+        const longitude = fields.longitude.value;
+        status.textContent = "Looking up coordinates?";
+
+        setTimeout(async () => {
+            if (request.signal.aborted || !form.closest("dialog").open) return;
+
+            const coordinates = await getJson(`/ajax/zones/pincode/${pin}`, request.signal);
+            if (request.signal.aborted || !form.closest("dialog").open || input.value !== pin) return;
+
+            if (fields.latitude.value !== latitude || fields.longitude.value !== longitude) {
+                status.textContent = "Your edited coordinates were kept.";
+            } else if (coordinates) {
+                fields.latitude.value = coordinates.latitude;
+                fields.longitude.value = coordinates.longitude;
+                autoCoordinates = { pin, latitude: fields.latitude.value, longitude: fields.longitude.value };
+                status.textContent = "Approximate coordinates filled in. You can adjust them below.";
+            } else {
+                status.textContent = "Coordinates unavailable for this PIN. You can enter them below.";
+            }
+        }, 300);
+    };
+
     function setZoneMode(form, adding) {
+        pinLookup?.abort();
+        autoCoordinates = null;
+        document.getElementById("zonePincodeStatus").textContent = pinHint;
         const admin = document.getElementById("zoneAdminFields");
 
         // A disabled fieldset is skipped by the browser's field checks.

@@ -2,6 +2,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using MDMS.Web.Services.ApiClient;
 using MDMS.Web.ViewModels;
 
@@ -51,6 +52,56 @@ public class AlertsUiController(MdmsClient api) : Phase3Controller(api)
         // Consumption alerts use Alerts/Index.cshtml.
         return View("~/Views/Alerts/Index.cshtml", model);
     }
+
+    [HttpPost("/alerts/{id:int}/{actionName}")]
+    [Authorize(Roles = "Enterprise,ZoneAdmin")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdvanceStatus(
+        int id, string actionName, string? returnTo, CancellationToken ct)
+    {
+        if (actionName is not ("acknowledge" or "resolve"))
+            return NotFound();
+
+        var defaultPath = $"/{RoleKey}/alerts";
+        var location = returnTo?.Split('?', 2);
+        var path = location?[0] == "/consumption-alerts"
+            ? "/consumption-alerts"
+            : defaultPath;
+        var query = location is { Length: 2 } && location[0] == path
+            ? QueryHelpers.ParseQuery(location[1])
+            : QueryHelpers.ParseQuery(null);
+
+        try
+        {
+            var result = await Api.SendJsonAsync<AlertStatusResponse>(
+                HttpMethod.Post, $"api/alerts/{id}/{actionName}", cancellationToken: ct);
+
+            if (result.Status == HttpStatusCode.Unauthorized)
+                return await HandleStatusAsync(result.Status) ?? Redirect("/login");
+
+            if (result.Success && query.GetValueOrDefault("status") != "Open")
+                query.Remove("status");
+
+            var message = result.Status == HttpStatusCode.NotFound
+                ? "The API could not find this alert or update endpoint. Check that the API is running the latest version, then refresh."
+                : result.Success
+                    ? result.Data?.Message ?? "Alert updated."
+                    : result.Message;
+            Flash(message, result.Success);
+        }
+        catch (HttpRequestException)
+        {
+            Flash(ApiDown, false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            Flash("The API request timed out. Check the current alert status before trying again.", false);
+        }
+
+        return LocalRedirect(path + QueryString.Create(query));
+    }
+
+    private sealed record AlertStatusResponse(string Message);
 
     [HttpPost("/consumption-alerts/evaluate")]
     [Authorize(Roles = "Enterprise,ZoneAdmin")]

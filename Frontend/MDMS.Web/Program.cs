@@ -40,6 +40,7 @@ builder.Services.AddAuthentication(
 
         options.Cookie.Name = "MDMS.Auth";
         options.Cookie.HttpOnly = true;
+        options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
 
         options.Cookie.SecurePolicy =
@@ -60,6 +61,13 @@ builder.Services.AddHttpClient<MdmsClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 })
 .AddHttpMessageHandler<JwtHandler>();
+
+builder.Services.AddHttpClient("IndiaPinCodes", client =>
+{
+    client.BaseAddress = new Uri(
+        "https://livingatlas.esri.in/server1/rest/services/India/Pincode_Boundary_2025/MapServer/0/");
+    client.Timeout = TimeSpan.FromSeconds(6);
+});
 
 var app = builder.Build();
 

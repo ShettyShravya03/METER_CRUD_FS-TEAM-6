@@ -6,7 +6,8 @@ public record RowModel(
 
 public record StatModel(
     string Label,
-    string Value);
+    string Value,
+    IReadOnlyDictionary<string, int>? Breakdown = null);
 
 public record SeriesModel(
     string Label,

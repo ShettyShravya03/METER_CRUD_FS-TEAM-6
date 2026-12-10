@@ -6,7 +6,8 @@ public record RowDto(
 
 public record StatDto(
     string Label,
-    string Value);
+    string Value,
+    IReadOnlyDictionary<string, int>? Breakdown = null);
 
 public record SeriesDto(
     string Label,

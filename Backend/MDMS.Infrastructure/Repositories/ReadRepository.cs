@@ -600,6 +600,11 @@ if (feature == "bills" ||
 
             case "zones":
 
+                stats.Add(new("Total zones", zones.Count.ToString()));
+                stats.Add(new("Active zones", zones.Count(z => z.Status == "Active").ToString()));
+                stats.Add(new("Total meters", allMeters.Count.ToString()));
+                stats.Add(new("Inactive zones", zones.Count(z => z.Status != "Active").ToString()));
+
                 rows.AddRange(zones.Select(z => Row(
                     z.Id,
                     ("Name", z.Name),
@@ -1265,23 +1270,38 @@ if (bill == null)
                         "Total meters",
                         allMeters.Count.ToString()));
 
-                    
-                    var unresolvedCriticalAlerts = alerts
-                        .Where(a =>
-                            a.Severity == "Critical" &&
-                            !string.Equals(
-                                a.Status,
-                                "Resolved",
-                                StringComparison.OrdinalIgnoreCase))
-                        .ToList();
 
-                    stats.Add(new(
-                        "Critical alerts",
-                        unresolvedCriticalAlerts.Count.ToString()));
+var criticalAlerts = alerts
+    .Where(a => a.Severity == "Critical")
+    .ToList();
 
-                    await ZoneChart();
+var resolvedCriticalAlerts = criticalAlerts.Count(a =>
+    string.Equals(
+        a.Status,
+        "Resolved",
+        StringComparison.OrdinalIgnoreCase));
 
-                    AlertRows(unresolvedCriticalAlerts.Take(5));
+var unresolvedCriticalAlerts = criticalAlerts
+    .Where(a =>
+        !string.Equals(
+            a.Status,
+            "Resolved",
+            StringComparison.OrdinalIgnoreCase))
+    .ToList();
+
+stats.Add(new(
+    "Critical alerts",
+    unresolvedCriticalAlerts.Count.ToString(),
+    new Dictionary<string, int>
+    {
+        ["Pending"] = unresolvedCriticalAlerts.Count,
+        ["Resolved"] = resolvedCriticalAlerts
+    }));
+
+await ZoneChart();
+
+// Show only unresolved critical alerts in Recent Critical Alerts.
+AlertRows(unresolvedCriticalAlerts.Take(5));
 
                 }
 
@@ -1313,7 +1333,13 @@ if (bill == null)
 
         // STATUS FILTER
 
-        if (!string.IsNullOrWhiteSpace(filter.Status))
+        var isAdminAlertList = feature == "alerts" && filter.Role is "enterprise" or "zone";
+
+        if (isAdminAlertList && string.Equals(filter.Status, "Open", StringComparison.OrdinalIgnoreCase))
+        {
+            rows.RemoveAll(row => row.Fields.GetValueOrDefault("Status") == "Resolved");
+        }
+        else if (!string.IsNullOrWhiteSpace(filter.Status))
         {
             rows.RemoveAll(row =>
                 !row.Fields.TryGetValue(
@@ -1322,6 +1348,11 @@ if (bill == null)
                     status,
                     filter.Status,
                     StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (isAdminAlertList && string.Equals(filter.Severity, "Critical", StringComparison.OrdinalIgnoreCase))
+        {
+            rows = rows.OrderBy(row => row.Fields.GetValueOrDefault("Status") == "Resolved").ToList();
         }
 
         // FINAL RESPONSE

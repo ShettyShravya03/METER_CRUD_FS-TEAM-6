@@ -73,6 +73,7 @@
                         <th class="text-end">Threshold (kWh)</th>
                         <th>Raised</th>
                         <th>Status</th>
+                        @if (Model.IsAdmin) { <th>Actions</th> }
                     </tr>
                 </thead>
                 <tbody>
@@ -85,6 +86,10 @@
                             <td class="text-end">@(a.Threshold?.ToString("N2") ?? "-")</td>
                             <td>@a.Timestamp.ToString("dd MMM yyyy HH:mm") UTC</td>
                             <td><partial name="_StatusBadge" model="@a.Status" /></td>
+                            @if (Model.IsAdmin)
+                            {
+                                <td class="table-actions"><partial name="_AlertActions" model="(a.Id, a.Status)" /></td>
+                            }
                         </tr>
                     }
                 </tbody>
