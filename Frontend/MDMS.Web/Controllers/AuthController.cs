@@ -22,10 +22,10 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpGet("/login")]
-    public IActionResult Login()
+    public async Task<IActionResult> Login(CancellationToken cancellationToken)
     {
         if (User.Identity?.IsAuthenticated == true &&
-            HttpContext.Session.GetString("MDMS.Jwt") != null)
+            await ApiAccessToken.ReadAsync(HttpContext, cancellationToken) != null)
         {
             return Redirect(
                 DashboardPath(
@@ -80,9 +80,6 @@ public class AuthController(
 
         HttpContext.Session.Clear();
 
-        HttpContext.Session.SetString(
-            "MDMS.Jwt", result.Token);
-
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier,
@@ -104,18 +101,20 @@ public class AuthController(
             claims,
             CookieAuthenticationDefaults.AuthenticationScheme);
 
+        var properties = new AuthenticationProperties
+        {
+            IsPersistent = model.RememberMe,
+            ExpiresUtc = new DateTimeOffset(result.ExpiresAt.ToUniversalTime())
+        };
+        properties.StoreTokens(new[]
+        {
+            new AuthenticationToken { Name = ApiAccessToken.Name, Value = result.Token }
+        });
+
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
-
             new ClaimsPrincipal(identity),
-
-            new AuthenticationProperties
-            {
-                IsPersistent = model.RememberMe,
-
-                ExpiresUtc = new DateTimeOffset(
-                    result.ExpiresAt.ToUniversalTime())
-            });
+            properties);
 
         return Redirect(DashboardPath(result.Role));
     }

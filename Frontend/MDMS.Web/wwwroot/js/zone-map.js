@@ -93,7 +93,7 @@
             radius: 12,
             weight: 2,
             color: "#ffffff",
-            fillColor: zone.status === "Active" ? "#4f46e5" : "#9ca3af",
+            fillColor: zone.status === "Active" ? "#356bc0" : "#9ca3af",
             fillOpacity: 0.9
         }).addTo(map);
 

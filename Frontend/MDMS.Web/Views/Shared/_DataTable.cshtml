@@ -9,9 +9,16 @@
         && Model.Feature == "alerts"
         && Model.Role == "user";
 
-    var hasActions = isNotificationList || (Model.IsDetail
+    var canManageAlerts = Model.Feature == "alerts" &&
+        (User.IsInRole("Enterprise") || User.IsInRole("ZoneAdmin"));
+    var canSelectMeters = !Model.IsDetail && Model.Feature == "meters" && Model.Role == "zone";
+    var hasActions = canManageAlerts || isNotificationList || (Model.IsDetail
         ? Model.Feature is "zones" or "customers"
         : Model.Feature is "meters" or "zones" or "customers" or "bills");
+
+    var zoneList = !Model.IsDetail && Model.Feature == "zones";
+    var hasToolbar = !Model.IsDetail && Model.Feature is not ("dashboard" or "profile" or "settings");
+    var hasQuerySearch = hasToolbar && Model.Feature is "meters" or "customers" or "users" or "zones" or "audit-logs";
 
     var columns = rows.FirstOrDefault()?
         .Fields.Keys.ToList()
@@ -27,10 +34,17 @@
         </div>
     }
 
+    @if (hasToolbar)
+    {
+        <partial name="_AdvancedFilters" model="Model" />
+    }
+
     @if (rows.Count == 0)
     {
         <partial name="_EmptyState"
-                 model="@("Try changing your search or filters.")" />
+                 model="@(canManageAlerts && Context.Request.Query["status"] == "Open"
+                     ? "No open alerts match these filters."
+                     : "Try changing your search or filters.")" />
     }
     else
     {
@@ -45,22 +59,25 @@
             </div>
         }
 
-        @if (!Model.IsDetail && Model.Feature == "meters" && Model.Role == "zone")
+        @if (canSelectMeters)
         {
             <div class="d-flex justify-content-end mb-2">
                 <button type="button"
                         class="btn btn-sm btn-outline-danger"
-                        onclick="bulkDeactivateMeters()">
+                        data-bulk-meter-action onclick="bulkDeactivateMeters(this)">
                     Deactivate selected
                 </button>
             </div>
         }
 
-        <input type="search"
-               class="form-control mb-3"
-               aria-label="Search records"
-               placeholder="Search records"
-               oninput="searchTable(this)" />
+        @if (!hasQuerySearch)
+        {
+            <input type="search"
+                   class="form-control mb-3"
+                   aria-label="Search records"
+                   placeholder="Search records"
+                   oninput="searchTable(this)" />
+        }
 
         <div class="table-responsive">
 
@@ -68,17 +85,21 @@
 
                 <thead>
                     <tr>
-                        <th class="table-selection">
-                            <input type="checkbox"
-                                   onchange="selectAll(this)" />
-                        </th>
+                        @if (canSelectMeters)
+                        {
+                            <th class="table-selection">
+                                <input type="checkbox"
+                                       aria-label="Select all meters on this page"
+                                       onchange="selectAll(this)" />
+                            </th>
+                        }
 
-                        <th onclick="sortTable(this)">ID ↕</th>
+                        <th onclick="sortTable(this)">ID &#8597;</th>
 
                         @foreach (var column in columns)
                         {
                             <th onclick="sortTable(this)">
-                                @column ↕
+                                @(zoneList && column == "Name" ? "Zone" : column) &#8597;
                             </th>
                         }
 
@@ -93,12 +114,16 @@
                     @foreach (var row in rows)
                     {
                         <tr class="@(row.Fields.GetValueOrDefault("Status") == "Unread" ? "unread-row" : "")">
-                            <td class="table-selection">
-                                <input type="checkbox"
-                                       class="row-select"
-                                       data-id="@row.Id"
-                                       aria-label="Select row" />
-                            </td>
+                            @if (canSelectMeters)
+                            {
+                                <td class="table-selection">
+                                    <input type="checkbox"
+                                           class="row-select"
+                                           data-id="@row.Id"
+                                           aria-label="Select meter @row.Id"
+                                           onchange="updateMeterSelection(this.closest('.panel'))" />
+                                </td>
+                            }
 
                             <td>@row.Id</td>
 
@@ -114,6 +139,15 @@
                                     {
                                         <partial name="_StatusBadge" model="value" />
                                     }
+                                    else if (zoneList && column == "Name" && !string.IsNullOrWhiteSpace(value))
+                                    {
+                                        <span class="entity-initial" aria-hidden="true" data-initial="@value.Trim()[0]"></span>
+                                        <span class="entity-name">@value</span>
+                                    }
+                                    else if (zoneList && column == "Meters")
+                                    {
+                                        <span class="table-count">@value meters</span>
+                                    }
                                     else
                                     {
                                         @value
@@ -124,6 +158,11 @@
                             @if (hasActions)
                             {
                                 <td class="table-actions">
+                                    @if (canManageAlerts)
+                                    {
+                                        <partial name="_AlertActions" model='(row.Id, row.Fields.GetValueOrDefault("Status", ""))' />
+                                    }
+
                                     @if (isNotificationList &&
                                          row.Fields.GetValueOrDefault("Status") == "Unread")
                                     {

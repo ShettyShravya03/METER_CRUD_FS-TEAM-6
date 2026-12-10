@@ -19,7 +19,7 @@
         : "line";
 }
 
-<div class="panel">
+<div class="panel analytics-panel">
 
     <h4>@Model.Label</h4>
 
@@ -31,27 +31,31 @@
     document.addEventListener("DOMContentLoaded", () => {
         if (typeof Chart === "undefined") return;
 
+        const values = @Html.Raw(values);
+        const type = "@chartType";
         const chart = new Chart(
             document.getElementById("@chartId"),
             {
-                type: "@chartType",
+                type,
 
                 data: {
                     labels: @Html.Raw(labels),
 
                     datasets: [{
                         label: @Html.Raw(label),
-                        data: @Html.Raw(values),
+                        data: values,
                         borderColor: ChartTheme.colors[0],
-                        backgroundColor: ChartTheme.colors[0],
-                        borderRadius: 5,
+                        backgroundColor: type === "bar" ? ChartTheme.categoryColors(values) : ChartTheme.colors[0],
+                        maxBarThickness: 72,
+                        borderRadius: 8,
                         tension: 0.3
                     }]
                 },
 
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
                 }
             }
         );

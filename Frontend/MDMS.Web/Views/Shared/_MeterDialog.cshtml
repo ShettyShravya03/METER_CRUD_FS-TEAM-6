@@ -14,9 +14,18 @@
 
         <label for="meterCustomer">Customer *</label>
         <select id="meterCustomer" name="userId"
-                class="form-select mb-3" required>
+                class="form-select" required>
             <option value="">Loading customers...</option>
         </select>
+
+        <div class="mb-3">
+            <button type="button" id="meterAddCustomer" class="btn btn-link p-0 mt-1"
+                    onclick="openCustomerForMeter()">
+                + Create a new customer
+            </button>
+        </div>
+
+        <p id="meterCustomerStatus" class="small text-muted" role="status" hidden></p>
 
         <label for="meterAddress">Address *</label>
         <input id="meterAddress" name="address"
