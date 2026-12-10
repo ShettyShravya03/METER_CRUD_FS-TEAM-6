@@ -1265,18 +1265,24 @@ if (bill == null)
                         "Total meters",
                         allMeters.Count.ToString()));
 
+                    
+                    var unresolvedCriticalAlerts = alerts
+                        .Where(a =>
+                            a.Severity == "Critical" &&
+                            !string.Equals(
+                                a.Status,
+                                "Resolved",
+                                StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
                     stats.Add(new(
                         "Critical alerts",
-                        alerts.Count(a =>
-                            a.Severity == "Critical")
-                            .ToString()));
+                        unresolvedCriticalAlerts.Count.ToString()));
 
                     await ZoneChart();
 
-                    AlertRows(alerts
-                        .Where(a =>
-                            a.Severity == "Critical")
-                        .Take(5));
+                    AlertRows(unresolvedCriticalAlerts.Take(5));
+
                 }
 
                 break;
