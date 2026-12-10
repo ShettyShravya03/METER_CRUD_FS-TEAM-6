@@ -2,10 +2,10 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var role = ViewData["Role"]?.ToString() ?? "user";
-
+ 
     var feature =
         ViewData["Feature"]?.ToString() ?? "dashboard";
-
+ 
     var icons = new Dictionary<string, string>
     {
         ["dashboard"] = "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -24,7 +24,7 @@
     icons["/commands"] = icons["meters"];
     icons["users"] = icons["customers"];
     icons["map"] = icons["zones"];
-
+ 
     var menu = role switch
     {
         "zone" => new Dictionary<string, string>
@@ -39,7 +39,7 @@
             ["/commands"] = "Meter Commands",
             ["settings"] = "Settings"
         },
-
+ 
         "enterprise" => new Dictionary<string, string>
         {
             ["dashboard"] = "Dashboard",
@@ -55,7 +55,7 @@
             ["audit-logs"] = "Audit Logs",
             ["settings"] = "Settings"
         },
-
+ 
         _ => new Dictionary<string, string>
         {
             ["dashboard"] = "Dashboard",
@@ -66,65 +66,65 @@
         }
     };
 }
-
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-
+ 
     <meta name="viewport"
           content="width=device-width, initial-scale=1" />
-
+ 
     <title>@(menu.GetValueOrDefault(feature, "Profile")) | MDMS</title>
-
+ 
     <script>
         document.documentElement.dataset.theme =
             localStorage.getItem("mdms-theme") || "light";
     </script>
-
+ 
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
+ 
     <meta name="csrf-token"
           content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
-
+ 
     <link rel="stylesheet"
           href="~/css/site.css" />
-
+ 
     <link rel="stylesheet"
           href="~/css/notifications.css" />
-
+ 
     <link rel="stylesheet"
           href="~/css/phase3.css" />
-
+ 
     <script src="https://cdn.jsdelivr.net/npm/chart.js">
     </script>
 </head>
-
+ 
 <body>
-
+ 
 <a class="skip-link" href="#main-content">Skip to content</a>
-
+ 
 <header class="app-header">
     <button type="button" class="icon-button"
             aria-label="Toggle navigation" aria-controls="sidebar"
             aria-expanded="true" onclick="toggleSidebar()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16" /></svg>
     </button>
-
+ 
     <a class="brand" href="/@role/dashboard" aria-label="MDMS dashboard">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>MDMS</span>
     </a>
-
+ 
     <div class="header-spacer"></div>
-
+ 
   <div class="header-account d-flex align-items-center gap-2">
-
+ 
     <span class="header-account-name fw-semibold">
         @User.Identity?.Name
     </span>
-
+ 
     <span class="badge bg-primary">
         @(
             User.IsInRole("Enterprise")
@@ -134,9 +134,9 @@
                     : "End-user"
         )
     </span>
-
+ 
 </div>
-
+ 
     @if (User.Identity?.IsAuthenticated == true)
     {
         <details class="notif-control" id="notif-control">
@@ -144,7 +144,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["alerts"]" /></svg>
                 <span class="notif-badge" id="notif-badge" hidden>0</span>
             </summary>
-
+ 
             <div class="notif-menu">
                 <div class="notif-head">
                     <strong>Notifications</strong>
@@ -153,46 +153,46 @@
                         Mark all as read
                     </button>
                 </div>
-
+ 
                 <ul class="notif-list" id="notif-list">
                     <li class="notif-empty">Loading...</li>
                 </ul>
-
+ 
                 <a class="notif-footer" href="/@role/alerts">
                     @(role == "user" ? "View all notifications" : "View alerts")
                 </a>
             </div>
         </details>
     }
-
+ 
     <button type="button" class="icon-button theme-button" aria-label="Toggle dark mode"
             aria-pressed="false" title="Toggle dark mode" onclick="toggleTheme()">
         <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10z" /></svg>
         <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2" /></svg>
     </button>
-
+ 
     <details class="profile-control">
         <summary class="icon-button" aria-label="Profile menu" title="Profile menu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0" /></svg>
         </summary>
-
+ 
         <div class="profile-menu">
             <a href="/@role/profile">Profile</a>
             <a href="/@role/profile#settings">Settings</a>
             <form method="post" action="/logout">
-
+ 
     @Html.AntiForgeryToken()
-
+ 
     <button type="submit"
             class="btn btn-link text-danger">
         Logout
     </button>
-
+ 
 </form>
         </div>
     </details>
 </header>
-
+ 
 <div class="app-shell">
     <aside class="sidebar" id="sidebar">
         <nav aria-label="Main navigation">
@@ -207,23 +207,23 @@
                 </a>
             }
         </nav>
-
+ 
         <div class="sidebar-footer">Development preview</div>
     </aside>
-
+ 
     <main class="main-content" id="main-content">
         @RenderBody()
     </main>
-
+ 
 </div>
-
+ 
 <partial name="_Loader" />
-
+ 
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/notifications.js"></script>
 <script src="~/js/crud.js" asp-append-version="true"></script>
-
+ 
 @await RenderSectionAsync("Scripts", required: false)
-
+ 
 </body>
 </html>

@@ -1,30 +1,30 @@
 @* Derive table columns from the response and show actions supported by the current feature. *@
 @model PageModel
-
+ 
 @{
     var rows = Model.Data?.Rows
         ?? new List<RowModel>();
-
+ 
     var isNotificationList = !Model.IsDetail
         && Model.Feature == "alerts"
         && Model.Role == "user";
-
+ 
     var canManageAlerts = Model.Feature == "alerts" &&
         (User.IsInRole("Enterprise") || User.IsInRole("ZoneAdmin"));
     var canSelectMeters = !Model.IsDetail && Model.Feature == "meters" && Model.Role == "zone";
     var hasActions = canManageAlerts || isNotificationList || (Model.IsDetail
         ? Model.Feature is "zones" or "customers"
         : Model.Feature is "meters" or "zones" or "customers" or "bills");
-
+ 
     var zoneList = !Model.IsDetail && Model.Feature == "zones";
     var hasToolbar = !Model.IsDetail && Model.Feature is not ("dashboard" or "profile" or "settings");
     var hasQuerySearch = hasToolbar && Model.Feature is "meters" or "customers" or "users" or "zones" or "audit-logs";
-
+ 
     var columns = rows.FirstOrDefault()?
         .Fields.Keys.ToList()
         ?? new List<string>();
 }
-
+ 
 <div class="panel data-panel">
     @if (Model.Feature == "dashboard" && Model.Role == "enterprise")
     {
@@ -33,12 +33,12 @@
             <a href="/enterprise/alerts?severity=Critical">View all critical alerts</a>
         </div>
     }
-
+ 
     @if (hasToolbar)
     {
         <partial name="_AdvancedFilters" model="Model" />
     }
-
+ 
     @if (rows.Count == 0)
     {
         <partial name="_EmptyState"
@@ -58,7 +58,7 @@
                 </button>
             </div>
         }
-
+ 
         @if (canSelectMeters)
         {
             <div class="d-flex justify-content-end mb-2">
@@ -69,7 +69,7 @@
                 </button>
             </div>
         }
-
+ 
         @if (!hasQuerySearch)
         {
             <input type="search"
@@ -78,11 +78,11 @@
                    placeholder="Search records"
                    oninput="searchTable(this)" />
         }
-
+ 
         <div class="table-responsive">
-
+ 
             <table class="table mdms-table">
-
+ 
                 <thead>
                     <tr>
                         @if (canSelectMeters)
@@ -93,23 +93,23 @@
                                        onchange="selectAll(this)" />
                             </th>
                         }
-
+ 
                         <th onclick="sortTable(this)">ID &#8597;</th>
-
+ 
                         @foreach (var column in columns)
                         {
                             <th onclick="sortTable(this)">
                                 @(zoneList && column == "Name" ? "Zone" : column) &#8597;
                             </th>
                         }
-
+ 
                         @if (hasActions)
                         {
                             <th scope="col" class="table-actions">Actions</th>
                         }
                     </tr>
                 </thead>
-
+ 
                 <tbody>
                     @foreach (var row in rows)
                     {
@@ -124,15 +124,15 @@
                                            onchange="updateMeterSelection(this.closest('.panel'))" />
                                 </td>
                             }
-
+ 
                             <td>@row.Id</td>
-
+ 
                             @foreach (var column in columns)
                             {
                                 var value =
                                     row.Fields.GetValueOrDefault(
                                         column, "");
-
+ 
                                 <td>
                                     @if (column == "Status" ||
                                          column == "Severity")
@@ -154,7 +154,7 @@
                                     }
                                 </td>
                             }
-
+ 
                             @if (hasActions)
                             {
                                 <td class="table-actions">
@@ -162,7 +162,7 @@
                                     {
                                         <partial name="_AlertActions" model='(row.Id, row.Fields.GetValueOrDefault("Status", ""))' />
                                     }
-
+ 
                                     @if (isNotificationList &&
                                          row.Fields.GetValueOrDefault("Status") == "Unread")
                                     {
@@ -173,7 +173,7 @@
                                             Mark as read
                                         </button>
                                     }
-
+ 
                                     @if (!Model.IsDetail &&
                                          Model.Feature is "meters" or "zones"
                                              or "customers" or "bills")
@@ -183,7 +183,7 @@
                                             View
                                         </a>
                                     }
-
+ 
                                     @if (Model.IsDetail &&
                                          Model.Feature is "zones" or "customers")
                                     {
@@ -192,7 +192,7 @@
                                             View Meter
                                         </a>
                                     }
-
+ 
                                     @if (!Model.IsDetail &&
                                          Model.Feature is "meters" or "zones" or "customers")
                                     {
@@ -200,7 +200,7 @@
                                             row.Fields.GetValueOrDefault("Status") == "Active"
                                                 ? "Deactivate"
                                                 : "Activate";
-
+ 
                                         if (Model.Feature == "customers")
                                         {
                                             <button type="button"
@@ -212,7 +212,7 @@
                                                     onclick="openEditCustomer(this)">
                                                 Edit
                                             </button>
-
+ 
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-danger"
                                                     data-id="@row.Id"
@@ -233,7 +233,7 @@
                                                         onclick="openEditMeter(this)">
                                                     Edit
                                                 </button>
-
+ 
                                                 <button type="button"
                                                         class="btn btn-sm btn-outline-danger"
                                                         data-id="@row.Id"
@@ -252,7 +252,7 @@
                                                     onclick="openEditZone(this)">
                                                 Edit
                                             </button>
-
+ 
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-danger"
                                                     data-id="@row.Id"
@@ -263,7 +263,7 @@
                                             </button>
                                         }
                                     }
-
+ 
                                     @if (!Model.IsDetail &&
                                          Model.Feature == "bills" &&
                                          row.Fields.GetValueOrDefault("Status") != "Paid")
@@ -277,22 +277,22 @@
                         </tr>
                     }
                 </tbody>
-
+ 
             </table>
-
+ 
         </div>
-
+ 
         <div class="pagination-controls">
             <button onclick="changePage(this, -1)">
                 Previous
             </button>
-
+ 
             <span class="page-info"></span>
-
+ 
             <button onclick="changePage(this, 1)">
                 Next
             </button>
         </div>
     }
-
+ 
 </div>

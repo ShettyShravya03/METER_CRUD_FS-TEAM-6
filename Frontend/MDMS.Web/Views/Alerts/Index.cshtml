@@ -4,27 +4,27 @@
     var months = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.MonthNames;
     var totalPages = Math.Max(1, (int)Math.Ceiling(Model.Alerts.Total / (double)Model.Alerts.PageSize));
 }
-
+ 
 <div class="page-header">
     <div>
         <h1>High-Consumption Alerts</h1>
         <p>Raised when a meter's monthly consumption is above the configured threshold.</p>
     </div>
 </div>
-
+ 
 <partial name="_Flash" />
-
+ 
 @if (Model.Error != null)
 {
     <div class="p3-flash error">@Model.Error</div>
 }
-
+ 
 @if (Model.IsAdmin)
 {
     <div class="panel p3-panel">
         <div class="section-heading"><h4>Check a meter</h4></div>
         <p class="text-muted">Alerts are also raised automatically when a bill is generated. Use this to check a meter and month directly.</p>
-
+ 
         <form method="post" action="/consumption-alerts/evaluate" class="p3-form-row">
             @Html.AntiForgeryToken()
             <label>Meter
@@ -55,7 +55,7 @@
         </form>
     </div>
 }
-
+ 
 <div class="panel data-panel">
     @if (Model.Alerts.Items.Count == 0)
     {
@@ -95,7 +95,7 @@
                 </tbody>
             </table>
         </div>
-
+ 
         <div class="pagination-controls">
             @if (Model.Page > 1) { <a href="/consumption-alerts?page=@(Model.Page - 1)">Previous</a> }
             <span>Page @Model.Page of @totalPages (@Model.Alerts.Total alerts)</span>
@@ -103,3 +103,4 @@
         </div>
     }
 </div>
+ 

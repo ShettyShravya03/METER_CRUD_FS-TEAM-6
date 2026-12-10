@@ -317,8 +317,9 @@ function sortTable(header) {
 }
 
 function visibleMeterSelections(panel) {
-  return [...panel.querySelectorAll("tbody .row-select")]
-    .filter(box => box.closest("tr").style.display !== "none");
+  return [...panel.querySelectorAll("tbody .row-select")].filter(
+    (box) => box.closest("tr").style.display !== "none",
+  );
 }
 
 function updateMeterSelection(panel) {
@@ -327,17 +328,21 @@ function updateMeterSelection(panel) {
 
   const all = panel.querySelector("thead .table-selection input");
   const boxes = visibleMeterSelections(panel);
-  const count = boxes.filter(box => box.checked).length;
+  const count = boxes.filter((box) => box.checked).length;
 
   all.disabled = boxes.length === 0;
   all.checked = count > 0 && count === boxes.length;
   all.indeterminate = count > 0 && count < boxes.length;
-  action.textContent = count ? `Deactivate selected (${count})` : "Deactivate selected";
+  action.textContent = count
+    ? `Deactivate selected (${count})`
+    : "Deactivate selected";
 }
 
 function selectAll(input) {
   const panel = input.closest(".panel");
-  visibleMeterSelections(panel).forEach(box => { box.checked = input.checked; });
+  visibleMeterSelections(panel).forEach((box) => {
+    box.checked = input.checked;
+  });
   updateMeterSelection(panel);
 }
 

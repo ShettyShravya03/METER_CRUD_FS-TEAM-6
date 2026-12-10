@@ -1,6 +1,6 @@
 @* Compose feature pages from role-specific actions, stats, filters, charts, and tables. *@
 @model PageModel
-
+ 
 @{
     var dashboard = Model.Feature == "dashboard";
     var hasCharts = Model.Data?.Charts.Count > 0;
@@ -8,13 +8,13 @@
         !(dashboard && Model.Role == "enterprise");
     var showTable = !dashboard || Model.Role == "enterprise" || Model.Data?.Rows.Count > 0;
 }
-
+ 
 <div class="page-header">
-
+ 
     <partial name="_PageHeader" model="Model" />
-
+ 
     <div>
-
+ 
         @if (Model.Role == "zone" &&
              Model.Feature is "dashboard" or "meters")
         {
@@ -23,7 +23,7 @@
                 <span aria-hidden="true">+</span> Add Meter
             </button>
         }
-
+ 
         @if (Model.Role == "enterprise" &&
              Model.Feature == "zones")
         {
@@ -32,7 +32,7 @@
                 <span aria-hidden="true">+</span> Add Zone
             </button>
         }
-
+ 
         @if (Model.Role == "zone" &&
              Model.Feature == "customers" &&
              !Model.IsDetail)
@@ -42,25 +42,25 @@
                 Add Customer
             </button>
         }
-
+ 
         @if (dashboard && Model.Role == "zone")
         {
             <a class="btn btn-outline-primary" href="/zone/reports">Generate Report</a>
         }
-
+ 
         @if (Model.Role == "enterprise" &&
              Model.Feature == "audit-logs")
         {
             var auditQuery = Context.Request.QueryString.HasValue
                 ? Context.Request.QueryString.Value + "&"
                 : "?";
-
+ 
             <a class="btn btn-outline-primary"
                href="/reports/audit-logs@(auditQuery)format=csv">Export CSV</a>
             <a class="btn btn-outline-primary"
                href="/reports/audit-logs@(auditQuery)format=pdf">Export PDF</a>
         }
-
+ 
         @if (Model.Feature == "reports")
         {
             <button class="btn btn-primary"
@@ -68,21 +68,21 @@
                 Generate Report
             </button>
         }
-
+ 
     </div>
-
+ 
 </div>
-
+ 
 @if (Model.Feature == "alerts")
 {
     <partial name="_Flash" />
 }
-
+ 
 @if (Model.Error != null)
 {
     <div class="alert alert-danger">
         @Model.Error
-
+ 
         <a href="@Context.Request.Path@Context.Request.QueryString">
             Retry
         </a>
@@ -95,43 +95,43 @@ else if (Model.Data != null)
     {
         var customerName = Model.Data.Stats
             .FirstOrDefault(s => s.Label == "Welcome")?.Value;
-
+ 
         var zoneName = Model.Data.Stats
             .FirstOrDefault(s => s.Label == "Zone")?.Value;
-
+ 
         var synced = Model.Data.Stats
             .FirstOrDefault(s => s.Label == "Last synced")?.Value;
-
+ 
         var source = Model.Data.Stats
             .FirstOrDefault(s => s.Label == "Source meter")?.Value;
-
+ 
         <div class="welcome-banner">
-
+ 
             <div>
                 <h2>Welcome, @customerName</h2>
-
+ 
                 <p>
                     @DateTime.Today.ToString("dddd, dd MMMM yyyy")
                     · @zoneName
                 </p>
-
+ 
                 <small>
                     Last synced: @synced
                     | Source meter: @source
                 </small>
             </div>
-
+ 
             <div class="action-list" aria-label="Quick actions">
-
+ 
                 <a class="btn btn-primary"
                    href="/user/bills">Pay Bill</a>
-
+ 
                 <a class="btn btn-secondary"
                    href="/user/bills">Bill History</a>
-
+ 
                 <a class="btn btn-secondary"
                    href="/user/meter-data">Detailed Usage</a>
-
+ 
                 <a class="btn btn-secondary"
                    href="/user/profile#notifications">
                     Manage Notifications
@@ -139,11 +139,11 @@ else if (Model.Data != null)
             </div>
         </div>
     }
-
+ 
     @if (Model.Data.Stats.Count > 0)
     {
         <div class="stats-grid @(Model.IsDetail ? "detail-stats" : dashboard ? "dashboard-stats" : "")">
-
+ 
             @foreach (var stat in Model.Data.Stats)
             {
                 if (Model.Role == "user" &&
@@ -153,43 +153,43 @@ else if (Model.Data != null)
                 {
                     continue;
                 }
-
+ 
                 <partial name="_StatCard" model="stat" />
             }
-
+ 
         </div>
     }
-
+ 
     @if (Model.Feature == "users")
     {
         var selectedType =
             Context.Request.Query["userType"].ToString();
-
+ 
         if (string.IsNullOrWhiteSpace(selectedType))
         {
             selectedType = "Admins";
         }
-
+ 
         <div class="panel mdms-tabs">
-
+ 
             <a href="/enterprise/users?userType=Admins"
                class="@(selectedType == "Admins" ? "active" : "")">
                 Admins
             </a>
-
+ 
             <a href="/enterprise/users?userType=Consumers"
                class="@(selectedType == "Consumers" ? "active" : "")">
                 Consumers
             </a>
-
+ 
         </div>
     }
-
+ 
     @if (showFilters && !showTable && !(dashboard && hasCharts))
     {
         <partial name="_AdvancedFilters" model="Model" />
     }
-
+ 
     @if (Model.Title == "Bill Details")
     {
         <div class="mb-3">
@@ -197,18 +197,18 @@ else if (Model.Data != null)
                     onclick="window.print()">
                 Print
             </button>
-
+ 
             <a class="btn btn-secondary"
                href="/bills/@Model.Id/pdf">
                 Download PDF
             </a>
-
+ 
             <button class="btn btn-secondary" disabled>
                 Pay Now
             </button>
         </div>
     }
-
+ 
     @if (Model.Feature == "profile")
     {
         <partial name="_Profile" model="Model" />
@@ -217,17 +217,17 @@ else if (Model.Data != null)
     {
         <form class="panel"
               onsubmit="previewSubmit(event)">
-
+ 
             <div class="settings-grid">
                 @foreach (var row in Model.Data.Rows)
                 {
                     @foreach (var field in row.Fields)
                     {
                         var fieldId = $"setting-{row.Id}-{field.Key.Replace(' ', '-')}";
-
+ 
                         <div>
                             <label for="@fieldId">@field.Key</label>
-
+ 
                             @if (bool.TryParse(field.Value, out var enabled))
                             {
                                 <input id="@fieldId" type="checkbox" checked="@enabled" />
@@ -242,11 +242,11 @@ else if (Model.Data != null)
                     }
                 }
             </div>
-
+ 
             <button class="btn btn-primary">
                 Save preview
             </button>
-
+ 
         </form>
     }
     else if (Model.Feature == "zones" && Model.IsDetail)
@@ -260,7 +260,7 @@ else if (Model.Data != null)
             {
                 <partial name="_MultiChartCard" model="Model" />
             }
-
+ 
             @if (showTable)
             {
                 <partial name="_DataTable" model="Model" />
@@ -268,25 +268,25 @@ else if (Model.Data != null)
         </div>
     }
 }
-
+ 
 <dialog id="reportDialog">
-
+ 
     <h3>Generate Report</h3>
-
+ 
     <form method="get" action="/reports/consumption">
-
+ 
         <label for="reportFrom">From</label>
         <input id="reportFrom" name="from" type="date"
                class="form-control mb-3"
                value="@DateTime.Today.AddDays(-29).ToString("yyyy-MM-dd")"
                required />
-
+ 
         <label for="reportTo">To</label>
         <input id="reportTo" name="to" type="date"
                class="form-control mb-3"
                value="@DateTime.Today.ToString("yyyy-MM-dd")"
                required />
-
+ 
         @if (Model.Role == "zone")
         {
             <label for="reportMeter">Meter (optional)</label>
@@ -313,26 +313,26 @@ else if (Model.Data != null)
                 }
             </select>
         }
-
+ 
         <label for="reportFormat">Format</label>
         <select id="reportFormat" name="format" class="form-select mb-3">
             <option value="pdf">PDF</option>
             <option value="csv">CSV</option>
         </select>
-
+ 
         <button class="btn btn-primary">
             Download
         </button>
-
+ 
         <button type="button"
                 onclick="this.closest('dialog').close()">
             Cancel
         </button>
-
+ 
     </form>
-
+ 
 </dialog>
-
+ 
 <partial name="_ConfirmDialog" />
 <partial name="_EditDialog" />
 @if (Model.Role == "zone")
@@ -341,10 +341,10 @@ else if (Model.Data != null)
     <partial name="_EditCustomer" />
     <partial name="_MeterDialog" />
 }
-
+ 
 @if (Model.Role == "enterprise")
 {
     <partial name="_ZoneDialog" />
 }
-
+ 
 <partial name="_Toast" />

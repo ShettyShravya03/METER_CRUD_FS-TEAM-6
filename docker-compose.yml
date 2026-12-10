@@ -1,4 +1,6 @@
-# MDMS Phase 3 - all five services:  docker compose up --build
+# MDMS Phase 3 - all five services
+# Start: docker compose up -d --build
+
 name: mdms
 
 services:
@@ -11,7 +13,7 @@ services:
     volumes:
       - mdms_pgdata:/var/lib/postgresql/data
     ports:
-      - "5433:5432" # host 5433 -> avoids clashing with a local PostgreSQL
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -26,7 +28,7 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-ChangeMe-Rabbit-2026}
     ports:
       - "5673:5672"
-      - "15673:15672" # management UI: http://localhost:15672
+      - "15673:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -39,12 +41,14 @@ services:
       context: ./Backend
       dockerfile: MDMS.API/Dockerfile
     depends_on:
-      postgres: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Database__Provider: Local
-      Database__AutoMigrate: "true" # apply migrations + seed on startup
+      Database__AutoMigrate: "true"
       ConnectionStrings__LocalConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mdms_db};Username=${POSTGRES_USER:-mdms};Password=${POSTGRES_PASSWORD:-ChangeMe-Postgres-2026}
       Jwt__Key: ${JWT_KEY:-ChangeMe-Development-Only-Signing-Key-32+chars}
       Jwt__Issuer: ${JWT_ISSUER:-mdms-api}
@@ -52,6 +56,15 @@ services:
       Jwt__ExpiryMinutes: "60"
       Seed__Password: ${SEED_PASSWORD:-Mdms@Dev2026!}
       Frontend__BaseUrl: http://localhost:5001
+
+      # SMTP email configuration
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM_EMAIL:-}
+      Smtp__FromName: ${SMTP_FROM_NAME:-MDMS Support}
+
       RabbitMq__Host: rabbitmq
       RabbitMq__Port: "5672"
       RabbitMq__UserName: ${RABBITMQ_USER:-mdms}
@@ -59,7 +72,7 @@ services:
       Billing__TariffPerUnit: "5"
       Billing__HighConsumptionThresholdKwh: "270"
     ports:
-      - "5222:8080" # API / Swagger-free JSON: http://localhost:5222/health
+      - "5222:8080"
     networks: [mdms-net]
 
   worker:
@@ -67,9 +80,12 @@ services:
       context: ./Backend
       dockerfile: MDMS.Worker/Dockerfile
     depends_on:
-      postgres: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
-      api: { condition: service_started } # api applies the migrations
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      api:
+        condition: service_started
     environment:
       DOTNET_ENVIRONMENT: Production
       Database__Provider: Local
@@ -79,7 +95,7 @@ services:
       RabbitMq__UserName: ${RABBITMQ_USER:-mdms}
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-ChangeMe-Rabbit-2026}
       Worker__MaxAttempts: "3"
-      Worker__SimulatedTransientFailurePercent: "0" # e.g. 30 to demo retries
+      Worker__SimulatedTransientFailurePercent: "0"
     restart: unless-stopped
     networks: [mdms-net]
 
@@ -88,13 +104,14 @@ services:
       context: ./Frontend
       dockerfile: MDMS.Web/Dockerfile
     depends_on:
-      api: { condition: service_started }
+      api:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      Backend__BaseUrl: http://api:8080/ # service name on the shared network
+      Backend__BaseUrl: http://api:8080/
       Web__UseHttpsRedirection: "false"
     ports:
-      - "5001:8080" # UI: http://localhost:5001
+      - "5001:8080"
     networks: [mdms-net]
 
 networks:
