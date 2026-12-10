@@ -20,7 +20,7 @@
         {
             <button class="btn btn-primary"
                     onclick="openAddMeter()">
-                Add Meter
+                <span aria-hidden="true">+</span> Add Meter
             </button>
         }
 
@@ -29,7 +29,7 @@
         {
             <button class="btn btn-primary"
                     onclick="openAddZone()">
-                Add Zone
+                <span aria-hidden="true">+</span> Add Zone
             </button>
         }
 
@@ -72,6 +72,11 @@
     </div>
 
 </div>
+
+@if (Model.Feature == "alerts")
+{
+    <partial name="_Flash" />
+}
 
 @if (Model.Error != null)
 {
@@ -137,7 +142,7 @@ else if (Model.Data != null)
 
     @if (Model.Data.Stats.Count > 0)
     {
-        <div class="stats-grid @(dashboard ? "dashboard-stats" : "")">
+        <div class="stats-grid @(Model.IsDetail ? "detail-stats" : dashboard ? "dashboard-stats" : "")">
 
             @foreach (var stat in Model.Data.Stats)
             {
@@ -180,7 +185,7 @@ else if (Model.Data != null)
         </div>
     }
 
-    @if (showFilters && !(dashboard && hasCharts))
+    @if (showFilters && !showTable && !(dashboard && hasCharts))
     {
         <partial name="_AdvancedFilters" model="Model" />
     }

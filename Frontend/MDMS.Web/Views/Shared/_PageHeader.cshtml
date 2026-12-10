@@ -1,14 +1,33 @@
-@* Show the feature title and read-only preview status. *@
 @model PageModel
 
-<div>
-
-    <h1>@Model.Title</h1>
-
-    @if (!((Model.Role == "zone" && Model.Feature is "customers" or "meters") ||
-           (Model.Role == "enterprise" && Model.Feature == "zones")))
+@{
+    var description = Model.IsDetail ? null : Model.Feature switch
     {
-        <p>Read-only preview</p>
-    }
+        "zones" => "Manage zones, their admins and connected meters.",
+        "meters" => "Review meters, their assignments and operating status.",
+        "customers" => "Manage customer accounts and meter assignments.",
+        "users" => "Review admin and consumer accounts.",
+        "alerts" => "Review notifications and their status.",
+        "audit-logs" => "Review recorded account and system activity.",
+        "reports" => "Explore consumption and generate reports.",
+        "meter-data" => "Review meter readings and consumption over time.",
+        "bills" => "Review your bills and payment status.",
+        _ => null
+    };
+}
 
+<div class="page-heading">
+    @if (Model.Feature != "dashboard")
+    {
+        <nav class="page-trail" aria-label="Breadcrumb">
+            <a href="/@Model.Role/dashboard">Dashboard</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">@Model.Title</span>
+        </nav>
+    }
+    <h1>@Model.Title</h1>
+    @if (description != null)
+    {
+        <p>@description</p>
+    }
 </div>

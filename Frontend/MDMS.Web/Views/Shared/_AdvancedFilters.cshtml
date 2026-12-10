@@ -6,9 +6,10 @@
     @if (Model.Feature is "meters" or "customers"
         or "users" or "zones" or "audit-logs")
     {
-        <label>
-            Search
-            <input name="search"
+        <label class="filter-search">
+            <span class="visually-hidden">Search</span>
+            <input type="search" name="search"
+                   placeholder="@(Model.Feature == "zones" ? "Search zones or admins" : "Search records")"
                    class="form-control"
                    value="@Context.Request.Query["search"]" />
         </label>
@@ -201,7 +202,7 @@
 
             "alerts" => new[]
             {
-                "Pending", "Resolved"
+                "Open", "Pending", "Acknowledged", "Resolved"
             },
 
             "audit-logs" => new[]

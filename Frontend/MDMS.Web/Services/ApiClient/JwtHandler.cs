@@ -15,11 +15,7 @@ public class JwtHandler(
 
         if (context != null)
         {
-            await context.Session.LoadAsync(
-                cancellationToken);
-
-            var token = context.Session.GetString(
-                "MDMS.Jwt");
+            var token = await ApiAccessToken.ReadAsync(context, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(token))
             {

@@ -1,0 +1,18 @@
+@model (int Id, string Status)
+
+@if (Model.Status is "Pending" or "Acknowledged")
+{
+    var acknowledge = Model.Status == "Pending";
+    var actionName = acknowledge ? "acknowledge" : "resolve";
+    <form method="post" action="/alerts/@Model.Id/@actionName" class="d-inline">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnTo" value="@(Context.Request.Path + Context.Request.QueryString)" />
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+            @(acknowledge ? "Acknowledge" : "Mark resolved")
+        </button>
+    </form>
+}
+else if (Model.Status == "Resolved")
+{
+    <span class="text-muted small">No action needed</span>
+}

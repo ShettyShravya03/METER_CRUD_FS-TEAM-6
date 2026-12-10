@@ -16,8 +16,12 @@
                minlength="2" maxlength="200" required />
 
         <label for="zonePincode">Pincode (6 digits) *</label>
-        <input id="zonePincode" name="pincode" class="form-control mb-3"
-               pattern="[0-9]{6}" maxlength="6" inputmode="numeric" required />
+        <input id="zonePincode" name="pincode" class="form-control"
+               aria-describedby="zonePincodeStatus"
+               pattern="[0-9]{6}" maxlength="6" inputmode="numeric" oninput="lookupZonePincode(this)" required />
+        <p id="zonePincodeStatus" class="small text-muted mb-3" role="status">
+            Enter a six-digit Indian PIN to fill in approximate coordinates.
+        </p>
 
         <label for="zoneDescription">Description *</label>
         <textarea id="zoneDescription" name="description"
@@ -40,7 +44,8 @@
         </div>
 
         <p class="text-muted">
-            Latitude and longitude place the zone on the Enterprise map.
+            You can adjust the map coordinates before saving. PIN boundaries from
+            <a href="https://www.arcgis.com/home/item.html?id=7fe4eec592004f5f992ed7492a50b18d">India Post via Esri India</a>.
         </p>
 
         <fieldset id="zoneAdminFields" class="border-0 p-0 m-0">

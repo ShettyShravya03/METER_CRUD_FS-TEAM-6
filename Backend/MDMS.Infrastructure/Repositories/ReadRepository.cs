@@ -600,6 +600,11 @@ if (feature == "bills" ||
 
             case "zones":
 
+                stats.Add(new("Total zones", zones.Count.ToString()));
+                stats.Add(new("Active zones", zones.Count(z => z.Status == "Active").ToString()));
+                stats.Add(new("Total meters", allMeters.Count.ToString()));
+                stats.Add(new("Inactive zones", zones.Count(z => z.Status != "Active").ToString()));
+
                 rows.AddRange(zones.Select(z => Row(
                     z.Id,
                     ("Name", z.Name),
@@ -1265,18 +1270,21 @@ if (bill == null)
                         "Total meters",
                         allMeters.Count.ToString()));
 
+                    var criticalAlerts = alerts.Where(a => a.Severity == "Critical").ToList();
+                    var resolvedCriticalAlerts = criticalAlerts.Count(a => a.Status == "Resolved");
+
                     stats.Add(new(
                         "Critical alerts",
-                        alerts.Count(a =>
-                            a.Severity == "Critical")
-                            .ToString()));
+                        criticalAlerts.Count.ToString(),
+                        new Dictionary<string, int>
+                        {
+                            ["Pending"] = criticalAlerts.Count - resolvedCriticalAlerts,
+                            ["Resolved"] = resolvedCriticalAlerts
+                        }));
 
                     await ZoneChart();
 
-                    AlertRows(alerts
-                        .Where(a =>
-                            a.Severity == "Critical")
-                        .Take(5));
+                    AlertRows(criticalAlerts.Take(5));
                 }
 
                 break;
@@ -1307,7 +1315,13 @@ if (bill == null)
 
         // STATUS FILTER
 
-        if (!string.IsNullOrWhiteSpace(filter.Status))
+        var isAdminAlertList = feature == "alerts" && filter.Role is "enterprise" or "zone";
+
+        if (isAdminAlertList && string.Equals(filter.Status, "Open", StringComparison.OrdinalIgnoreCase))
+        {
+            rows.RemoveAll(row => row.Fields.GetValueOrDefault("Status") == "Resolved");
+        }
+        else if (!string.IsNullOrWhiteSpace(filter.Status))
         {
             rows.RemoveAll(row =>
                 !row.Fields.TryGetValue(
@@ -1316,6 +1330,11 @@ if (bill == null)
                     status,
                     filter.Status,
                     StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (isAdminAlertList && string.Equals(filter.Severity, "Critical", StringComparison.OrdinalIgnoreCase))
+        {
+            rows = rows.OrderBy(row => row.Fields.GetValueOrDefault("Status") == "Resolved").ToList();
         }
 
         // FINAL RESPONSE

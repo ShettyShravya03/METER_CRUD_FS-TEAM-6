@@ -30,14 +30,15 @@
 
 <body class="auth-body">
 
-<div class="auth-card">
+<main class="auth-shell">
+    <section class="auth-identity" aria-label="MDMS">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span> MDMS</div>
+        <p>Meter Data Management System</p>
+        <div class="auth-grid" aria-hidden="true"></div>
+    </section>
 
-    <div class="brand">
-        <span class="brand-mark"></span>
-        MDMS
-    </div>
-
-    <h1>
+    <section class="auth-card" aria-labelledby="auth-title">
+    <h1 id="auth-title">
         @(Model == "Login" ? "Sign in" : Model)
     </h1>
 
@@ -211,7 +212,8 @@
         </a>
     }
 
-</div>
+    </section>
+</main>
 
 <script src="/js/site.js"></script>
 

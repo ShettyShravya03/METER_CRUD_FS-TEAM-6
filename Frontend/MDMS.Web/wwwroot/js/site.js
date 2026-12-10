@@ -248,6 +248,8 @@ function renderTable(panel) {
     row.style.display = "";
   });
 
+  updateMeterSelection(panel);
+
   const controls = panel.querySelector(".pagination-controls");
   if (!controls) return;
 
@@ -314,14 +316,29 @@ function sortTable(header) {
   renderTable(table.closest(".panel"));
 }
 
-// Set each row checkbox to match the header checkbox.
+function visibleMeterSelections(panel) {
+  return [...panel.querySelectorAll("tbody .row-select")]
+    .filter(box => box.closest("tr").style.display !== "none");
+}
+
+function updateMeterSelection(panel) {
+  const action = panel.querySelector("[data-bulk-meter-action]");
+  if (!action) return;
+
+  const all = panel.querySelector("thead .table-selection input");
+  const boxes = visibleMeterSelections(panel);
+  const count = boxes.filter(box => box.checked).length;
+
+  all.disabled = boxes.length === 0;
+  all.checked = count > 0 && count === boxes.length;
+  all.indeterminate = count > 0 && count < boxes.length;
+  action.textContent = count ? `Deactivate selected (${count})` : "Deactivate selected";
+}
+
 function selectAll(input) {
-  input
-    .closest("table")
-    .querySelectorAll("tbody input[type=checkbox]")
-    .forEach((checkbox) => {
-      checkbox.checked = input.checked;
-    });
+  const panel = input.closest(".panel");
+  visibleMeterSelections(panel).forEach(box => { box.checked = input.checked; });
+  updateMeterSelection(panel);
 }
 
 // Initialize navigation, table pagination, and loading feedback.
@@ -503,7 +520,11 @@ window.addEventListener("load", hidePageLoader);
 window.addEventListener("pageshow", hidePageLoader);
 
 const ChartTheme = {
-  colors: ["#7774dc", "#219c94", "#ce843e", "#a85caa", "#577bb6"],
+  colors: ["#3d7bd9", "#ce7b18", "#9364d4", "#178e9e", "#d55578"],
+
+  categoryColors(values) {
+    return values.map((_, index) => this.colors[index % this.colors.length]);
+  },
 
   // Apply theme colors to the chart legend and axes.
   apply(chart) {
@@ -512,9 +533,10 @@ const ChartTheme = {
     const border = styles.getPropertyValue("--border").trim();
 
     chart.options.plugins.legend.labels.color = text;
-    for (const scale of Object.values(chart.options.scales)) {
+    for (const [axis, scale] of Object.entries(chart.options.scales)) {
       scale.ticks.color = text;
       scale.grid.color = border;
+      if (axis === "x") scale.grid.display = false;
       scale.border.display = false;
     }
   },

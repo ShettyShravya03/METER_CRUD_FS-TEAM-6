@@ -51,6 +51,9 @@ public interface IAlertService
         string? type, int? zoneId, int? meterId, int page, int pageSize,
         CancellationToken ct = default);
 
+    Task<ServiceResult<string>> AdvanceStatusAsync(
+        int id, bool resolve, CancellationToken ct = default);
+
     // Calculates consumption for the period and saves an alert if it is high.
     Task<ServiceResult<AlertEvaluationDto>> EvaluateAsync(
         MeterPeriodRequest request, CancellationToken ct = default);
