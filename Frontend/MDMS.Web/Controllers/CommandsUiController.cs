@@ -1,3 +1,4 @@
+
 using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,14 +33,16 @@ public class CommandsUiController(MdmsClient api) : Phase3Controller(api)
             model.Error = "The Backend API request timed out.";
         }
 
-        return View(model);
+        return View("~/Views/Commands/Index.cshtml", model);
     }
 
     [HttpGet("/commands/new")]
     public async Task<IActionResult> New()
     {
         Shell("/commands");
-        return View(await BuildNewModelAsync(new NewCommandForm()));
+        return View(
+            "~/Views/Commands/New.cshtml",
+            await BuildNewModelAsync(new NewCommandForm()));
     }
 
     [HttpPost("/commands/new")]
@@ -52,7 +55,7 @@ public class CommandsUiController(MdmsClient api) : Phase3Controller(api)
         {
             var model = await BuildNewModelAsync(form);
             model.Error = "Select at least one meter.";
-            return View(model);
+            return View("~/Views/Commands/New.cshtml", model);
         }
 
         var result = await Api.SendJsonAsync<CommandCreatedResponse>(
@@ -75,7 +78,7 @@ public class CommandsUiController(MdmsClient api) : Phase3Controller(api)
 
         var failed = await BuildNewModelAsync(form);
         failed.Error = result.Message;
-        return View(failed);
+        return View("~/Views/Commands/New.cshtml", failed);
     }
 
     [HttpGet("/commands/{id:guid}")]
@@ -92,11 +95,12 @@ public class CommandsUiController(MdmsClient api) : Phase3Controller(api)
             var commands = await Api.GetJsonAsync<List<CommandRow>>(
                 $"api/meter-commands/{id}/commands") ?? new();
 
-            return View(new CommandDetailModel
-            {
-                Summary = summary,
-                Commands = commands
-            });
+            return View("~/Views/Commands/Detail.cshtml",
+                new CommandDetailModel
+                {
+                    Summary = summary,
+                    Commands = commands
+                });
         }
         catch (HttpRequestException ex)
         {

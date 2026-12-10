@@ -11,7 +11,7 @@ services:
     volumes:
       - mdms_pgdata:/var/lib/postgresql/data
     ports:
-      - "5433:5432"          # host 5433 -> avoids clashing with a local PostgreSQL
+      - "5433:5432" # host 5433 -> avoids clashing with a local PostgreSQL
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -25,8 +25,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-mdms}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-ChangeMe-Rabbit-2026}
     ports:
-      - "5672:5672"
-      - "15672:15672"        # management UI: http://localhost:15672
+      - "5673:5672"
+      - "15673:15672" # management UI: http://localhost:15672
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -44,7 +44,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Database__Provider: Local
-      Database__AutoMigrate: "true"      # apply migrations + seed on startup
+      Database__AutoMigrate: "true" # apply migrations + seed on startup
       ConnectionStrings__LocalConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mdms_db};Username=${POSTGRES_USER:-mdms};Password=${POSTGRES_PASSWORD:-ChangeMe-Postgres-2026}
       Jwt__Key: ${JWT_KEY:-ChangeMe-Development-Only-Signing-Key-32+chars}
       Jwt__Issuer: ${JWT_ISSUER:-mdms-api}
@@ -59,7 +59,7 @@ services:
       Billing__TariffPerUnit: "5"
       Billing__HighConsumptionThresholdKwh: "270"
     ports:
-      - "5222:8080"          # API / Swagger-free JSON: http://localhost:5222/health
+      - "5222:8080" # API / Swagger-free JSON: http://localhost:5222/health
     networks: [mdms-net]
 
   worker:
@@ -69,7 +69,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
-      api: { condition: service_started }   # api applies the migrations
+      api: { condition: service_started } # api applies the migrations
     environment:
       DOTNET_ENVIRONMENT: Production
       Database__Provider: Local
@@ -79,7 +79,7 @@ services:
       RabbitMq__UserName: ${RABBITMQ_USER:-mdms}
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-ChangeMe-Rabbit-2026}
       Worker__MaxAttempts: "3"
-      Worker__SimulatedTransientFailurePercent: "0"   # e.g. 30 to demo retries
+      Worker__SimulatedTransientFailurePercent: "0" # e.g. 30 to demo retries
     restart: unless-stopped
     networks: [mdms-net]
 
@@ -91,10 +91,10 @@ services:
       api: { condition: service_started }
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      Backend__BaseUrl: http://api:8080/      # service name on the shared network
+      Backend__BaseUrl: http://api:8080/ # service name on the shared network
       Web__UseHttpsRedirection: "false"
     ports:
-      - "5001:8080"          # UI: http://localhost:5001
+      - "5001:8080" # UI: http://localhost:5001
     networks: [mdms-net]
 
 networks:
