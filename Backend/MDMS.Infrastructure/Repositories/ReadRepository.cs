@@ -1270,21 +1270,39 @@ if (bill == null)
                         "Total meters",
                         allMeters.Count.ToString()));
 
-                    var criticalAlerts = alerts.Where(a => a.Severity == "Critical").ToList();
-                    var resolvedCriticalAlerts = criticalAlerts.Count(a => a.Status == "Resolved");
 
-                    stats.Add(new(
-                        "Critical alerts",
-                        criticalAlerts.Count.ToString(),
-                        new Dictionary<string, int>
-                        {
-                            ["Pending"] = criticalAlerts.Count - resolvedCriticalAlerts,
-                            ["Resolved"] = resolvedCriticalAlerts
-                        }));
+var criticalAlerts = alerts
+    .Where(a => a.Severity == "Critical")
+    .ToList();
 
-                    await ZoneChart();
+var resolvedCriticalAlerts = criticalAlerts.Count(a =>
+    string.Equals(
+        a.Status,
+        "Resolved",
+        StringComparison.OrdinalIgnoreCase));
 
-                    AlertRows(criticalAlerts.Take(5));
+var unresolvedCriticalAlerts = criticalAlerts
+    .Where(a =>
+        !string.Equals(
+            a.Status,
+            "Resolved",
+            StringComparison.OrdinalIgnoreCase))
+    .ToList();
+
+stats.Add(new(
+    "Critical alerts",
+    unresolvedCriticalAlerts.Count.ToString(),
+    new Dictionary<string, int>
+    {
+        ["Pending"] = unresolvedCriticalAlerts.Count,
+        ["Resolved"] = resolvedCriticalAlerts
+    }));
+
+await ZoneChart();
+
+// Show only unresolved critical alerts in Recent Critical Alerts.
+AlertRows(unresolvedCriticalAlerts.Take(5));
+
                 }
 
                 break;
